@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DEMO_ACCOUNTS, expectImagesLoaded, signInAs, watchForProblems, type Role } from "./helpers";
+import { API_URL, DEMO_ACCOUNTS, expectImagesLoaded, signInAs, watchForProblems, type Role } from "./helpers";
 
 test.skip(!process.env.DEMO_PASSWORD, "set DEMO_PASSWORD to run the signed-in tests");
 
@@ -71,4 +71,25 @@ test("a signed-in visitor of a server-rendered place page gets their own data (v
   await page.goto("/locations/buu-dien-trung-tam-sai-gon");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Bưu điện");
   await authed;
+});
+
+test("admin edit form shows the saved data, including 'Địa điểm nổi bật'", async ({ page }) => {
+  // A featured place with a street address and opening hours.
+  const place = await (await fetch(`${API_URL}/api/places/buu-dien-trung-tam-sai-gon`)).json();
+  await signInAs(page, "ADMIN");
+  await page.goto(`/admin/locations/${place.id}/edit`);
+  await expect(page.locator("#street_address")).toHaveValue(place.street_address);
+  await page.getByRole("button", { name: /Thông tin chi tiết & Vị trí/ }).click();
+  await expect(page.locator("#opening_hours")).toHaveValue(place.opening_hours);
+  await expect(page.locator("#is_featured")).toBeChecked();
+});
+
+test("partner and contributor forms have no 'Địa điểm nổi bật' option", async ({ page }) => {
+  for (const [role, path] of [["PARTNER", "/partner/locations/add"], ["CONTRIBUTOR", "/contributor/locations/add"]] as const) {
+    await signInAs(page, role);
+    await page.goto(path);
+    await page.getByRole("button", { name: /Thông tin chi tiết & Vị trí/ }).click();
+    await expect(page.locator("#opening_hours")).toBeVisible();
+    await expect(page.locator("#is_featured")).toHaveCount(0);
+  }
 });
