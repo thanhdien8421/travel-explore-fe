@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
-import LoginModal from "@/components/auth/login-modal";
-import RegisterModal from "@/components/auth/register-modal";
-import SearchOverlay from "@/components/search/search-overlay";
+// The modals and the search overlay are only downloaded when first opened.
+const LoginModal = dynamic(() => import("@/components/auth/login-modal"));
+const RegisterModal = dynamic(() => import("@/components/auth/register-modal"));
+const SearchOverlay = dynamic(() => import("@/components/search/search-overlay"));
 import { OPEN_LOGIN_EVENT } from "@/lib/auth-events";
 
 interface NavBarProps {
@@ -19,7 +21,7 @@ export default function NavBar({ onSearchClick }: NavBarProps) {
     const [isLoginOpen, setIsLoginOpen] = useState(false);
     const [isRegisterOpen, setIsRegisterOpen] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
-    const { isAuthenticated, user, logout } = useAuth();
+    const { isAuthenticated, user, logout, isLoading: authLoading } = useAuth();
     const pathname = usePathname();
 
     // Allow other components to open the login modal (see lib/auth-events).
@@ -99,7 +101,10 @@ export default function NavBar({ onSearchClick }: NavBarProps) {
                         </button>
 
                         {/* User Menu or Login Button */}
-                        {isAuthenticated && user ? (
+                        {authLoading ? (
+                            // Saved login not read yet: keep the space, avoid a "log in" flash.
+                            <div className="w-10 md:w-28 h-10" aria-hidden="true" />
+                        ) : isAuthenticated && user ? (
                             <div className="hidden md:flex items-center space-x-4">
                                 {/* User Info - Clickable to Profile */}
                                 {/* <Link 
@@ -198,25 +203,25 @@ export default function NavBar({ onSearchClick }: NavBarProps) {
             </div>
 
             {/* Auth Modals */}
-            <LoginModal
+            {isLoginOpen && <LoginModal
                 isOpen={isLoginOpen}
                 onClose={() => setIsLoginOpen(false)}
                 onSwitchToRegister={() => {
                     setIsLoginOpen(false);
                     setIsRegisterOpen(true);
                 }}
-            />
-            <RegisterModal
+            />}
+            {isRegisterOpen && <RegisterModal
                 isOpen={isRegisterOpen}
                 onClose={() => setIsRegisterOpen(false)}
                 onSwitchToLogin={() => {
                     setIsRegisterOpen(false);
                     setIsLoginOpen(true);
                 }}
-            />
+            />}
 
             {/* Built-in Search Overlay - only render if no external handler */}
-            {!onSearchClick && (
+            {!onSearchClick && isSearchOpen && (
                 <SearchOverlay
                     isOpen={isSearchOpen}
                     onClose={() => setIsSearchOpen(false)}

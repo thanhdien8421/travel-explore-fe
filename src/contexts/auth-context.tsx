@@ -119,15 +119,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     checkTokenExpiration,
   };
 
-  if (isLoading) {
-    // Only visible for a moment while localStorage is read on first load.
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-white" aria-busy="true">
-        <div className="animate-spin rounded-full h-10 w-10 border-4 border-gray-200 border-t-gray-800" />
-      </div>
-    );
-  }
-
+  // Children render straight away (also on the server), so pages can show
+  // their content before the saved login is read. Anything that needs the
+  // token on first load waits for `isLoading` to become false; the route
+  // guards do this for every signed-in area.
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

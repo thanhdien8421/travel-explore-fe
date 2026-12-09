@@ -31,13 +31,17 @@ const isTokenExpired = (token: string): boolean => {
  */
 export default function AdminRouteGuard({ children }: AdminRouteGuardProps) {
   const router = useRouter();
-  const { logout } = useAuth();
+  const { logout, isLoading: authLoading } = useAuth();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showLoginModal, setShowLoginModal] = useState(false);
   const [forbidden, setForbidden] = useState(false);
 
   useEffect(() => {
+    // Let the auth context read the saved login first, so the admin pages
+    // see the token in context when they mount.
+    if (authLoading) return;
+
     // Get token from localStorage and validate
     const savedToken = localStorage.getItem("auth_token");
 
@@ -77,9 +81,9 @@ export default function AdminRouteGuard({ children }: AdminRouteGuardProps) {
 
     setIsAuthenticated(true);
     setLoading(false);
-  }, [router, logout]);
+  }, [router, logout, authLoading]);
 
-  if (loading) {
+  if (loading || authLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="text-center">

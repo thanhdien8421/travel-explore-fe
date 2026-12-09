@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display, Roboto } from "next/font/google";
+import { Inter, Playfair_Display } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/auth-context";
 import { preconnect } from "react-dom";
@@ -7,12 +7,6 @@ import { preconnect } from "react-dom";
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin", "vietnamese"],
-});
-
-const roboto = Roboto({
-  variable: "--font-roboto",
-  subsets: ["latin", "vietnamese"],
-  weight: ["400", "700"],
 });
 
 // Add Playfair Display
@@ -52,7 +46,7 @@ export default function RootLayout({
   return (
     <html lang="vi">
       <body
-        className={`${inter.variable} ${roboto.variable} ${playfairDisplay.variable} antialiased`}
+        className={`${inter.variable} ${playfairDisplay.variable} antialiased`}
       >
         <AuthProvider>
           {children}

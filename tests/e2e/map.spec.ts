@@ -32,16 +32,15 @@ test("?q= from 'Xem trên bản đồ' filters the map", async ({ page }) => {
   await expect(pins(page)).toHaveCount(1);
 });
 
-test("map still works when openstreetmap.org and CARTO are blocked (VN ISP DNS)", async ({ page }) => {
+test("map still works when tile.openstreetmap.org is blocked (VN ISP DNS)", async ({ page }) => {
   // Simulate a network that cannot resolve these hosts.
   await page.route(/(\.|\/\/)openstreetmap\.org\//, (route) => route.abort("namenotresolved"));
-  await page.route(/basemaps\.cartocdn\.com/, (route) => route.abort("namenotresolved"));
   // Leaflet marker images from GitHub/cdnjs must not be needed at all.
   await page.route(/raw\.githubusercontent\.com|cdnjs\.cloudflare\.com/, (route) => route.abort("namenotresolved"));
 
   await page.goto("/locations/map");
   await expect(pins(page).first()).toBeVisible();
-  // Falls back to the OpenStreetMap France tile server.
+  // The OpenStreetMap France server (the default) still serves tiles.
   await expect(page.locator('.leaflet-tile-pane img.leaflet-tile-loaded[src*="openstreetmap.fr"]').first()).toBeVisible({
     timeout: 30_000,
   });

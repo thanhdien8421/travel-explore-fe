@@ -53,5 +53,22 @@ test("contributor's add-place form can look up an address through the API", asyn
   await search.fill("Nhà thờ Đức Bà Sài Gòn");
   await search.press("Enter");
   const response = await geocode;
-  expect(response.status()).toBe(200);
+  // 502 = the API itself could not reach Nominatim (e.g. a local backend on a
+  // network whose DNS blocks *.openstreetmap.org). The form must then say so
+  // and leave the map usable instead of failing silently.
+  expect([200, 502]).toContain(response.status());
+  if (response.status() === 502) {
+    await expect(page.getByText("Không thể tìm địa chỉ lúc này")).toBeVisible();
+  }
+});
+
+test("a signed-in visitor of a server-rendered place page gets their own data (visited flag)", async ({ page }) => {
+  await signInAs(page, "USER");
+  // The HTML comes from the cache without login; the page must then ask the API with the token.
+  const authed = page.waitForRequest(
+    (r) => /\/api\/places\/buu-dien-trung-tam-sai-gon$/.test(r.url()) && !!r.headers()["authorization"]
+  );
+  await page.goto("/locations/buu-dien-trung-tam-sai-gon");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Bưu điện");
+  await authed;
 });

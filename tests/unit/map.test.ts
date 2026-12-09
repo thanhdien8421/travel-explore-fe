@@ -36,8 +36,9 @@ function fakeLeaflet() {
 }
 
 describe("map tiles", () => {
-  it("does not depend on openstreetmap.org for the default provider", () => {
-    expect(TILE_PROVIDERS[0]!.url).not.toContain("openstreetmap.org");
+  it("starts with the OSM France server (reachable where VN DNS blocks openstreetmap.org)", () => {
+    expect(TILE_PROVIDERS[0]!.url).toContain("tile.openstreetmap.fr");
+    expect(TILE_PROVIDERS.some((p) => p.url.includes("tile.openstreetmap.org"))).toBe(true);
   });
 
   it("every provider credits OpenStreetMap", () => {
@@ -54,10 +55,10 @@ describe("map tiles", () => {
     expect(layers[0]!.removed).toBe(true);
     expect(seen).toEqual([TILE_PROVIDERS[0]!.name, TILE_PROVIDERS[1]!.name]);
 
-    // Second provider also blocked (e.g. *.openstreetmap.org DNS) -> third.
+    // Last provider also failing: stays on it rather than leaving a blank map.
     for (let i = 0; i < TILE_FAILURE_THRESHOLD + 2; i++) layers[1]!.fire("tileerror");
-    expect(seen).toEqual(TILE_PROVIDERS.slice(0, 3).map((p) => p.name));
-    expect(layers).toHaveLength(3);
+    expect(seen).toEqual(TILE_PROVIDERS.slice(0, 2).map((p) => p.name));
+    expect(layers).toHaveLength(2);
   });
 
   it("keeps a provider that has loaded tiles even if some fail later", () => {

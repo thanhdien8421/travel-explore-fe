@@ -77,13 +77,13 @@ FE_URL=http://localhost:3100 DEMO_PASSWORD=... npm run test:e2e
 ```
 
 Against the deployment: `FE_URL=https://travel-explore-fe.vercel.app API_URL=https://travel-explore-be.vercel.app DEMO_PASSWORD=... npm run test:e2e`.
-They cover the home page, list sorting/search, place detail, the map (one pin per place with coordinates, popups, `?q=`, and the map still working with openstreetmap.org and CARTO blocked), every role's pages opening without being logged out or showing broken images, and the address lookup on the add-place form. Without `DEMO_PASSWORD` the signed-in tests are skipped. Nothing is written to the database.
+They cover the home page, list sorting/search, place detail, the map (one pin per place with coordinates, popups, `?q=`, and the map still working with openstreetmap.org blocked), every role's pages opening without being logged out or showing broken images, and the address lookup on the add-place form. Without `DEMO_PASSWORD` the signed-in tests are skipped. Nothing is written to the database.
 
 ## 🗺️ Maps
 
 All Leaflet maps use `src/lib/map.ts`:
 
-- **Tiles:** CARTO first, then OpenStreetMap, then OpenStreetMap France. If a provider fails 3 tiles before loading any, the map switches to the next one by itself. Some Vietnamese ISPs (e.g. VNPT DNS) do not resolve `*.openstreetmap.org`, so OSM must not be the only source. Set `NEXT_PUBLIC_MAP_TILE_URL` to put your own tile server first.
+- **Tiles:** OpenStreetMap France (tile.openstreetmap.fr) first, then openstreetmap.org. Some Vietnamese ISPs (e.g. VNPT DNS) do not resolve `*.openstreetmap.org`, while the .fr server works there. If a provider fails 3 tiles before loading any, the map switches to the next one by itself. Set `NEXT_PUBLIC_MAP_TILE_URL` to put your own tile server first.
 - **Pins** are inline SVG, so nothing is downloaded from GitHub or cdnjs.
 - **Address search** in the location picker goes through the API (`/api/geocode/*`), not straight to Nominatim.
 
@@ -92,6 +92,12 @@ All Leaflet maps use `src/lib/map.ts`:
 - Place images live in Supabase Storage and are served through `next/image`, which resizes them and keeps the result for 30 days (`images.minimumCacheTTL`).
 - Photos over 400 KB are shrunk in the browser to at most 1920 px JPEG before upload (`src/lib/image-compress.ts`).
 - If a storage upload fails, the image row the API created for it is deleted again, so places do not show broken images.
+
+## ⚡ Rendering
+
+- The home page and place pages (`/locations/[slug]`) are rendered on the server and cached as static HTML, rebuilt at most once a minute (`revalidate = 60`, helpers in `src/lib/server-api.ts`). Their data is in the first response, so the browser makes no API call for it. If the API cannot be reached during a rebuild, the page loads the data in the browser instead.
+- The auth provider does not hold pages back while it reads the saved login; signed-in areas wait for it in their route guards, and client code that needs the token on first load should wait for `isLoading` from `useAuth()`.
+- Popups (login, register, search, review, add to plan) and the place map are loaded with `next/dynamic` only when opened or shown.
 
 ## 📁 Project Structure
 

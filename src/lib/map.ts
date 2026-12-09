@@ -2,10 +2,11 @@
  * Shared Leaflet setup: base map tiles with automatic provider fallback, and
  * marker icons drawn as inline SVG.
  *
- * Why: some Vietnamese ISPs (e.g. VNPT DNS) do not resolve *.openstreetmap.org,
- * and raw.githubusercontent.com / cdnjs are often slow or blocked there too. So
- * the default tiles come from CARTO's CDN, and if a provider cannot load any tile
- * the map switches to the next one by itself. Markers need no network at all.
+ * Tiles come from the OpenStreetMap France server (tile.openstreetmap.fr) first:
+ * some Vietnamese ISPs (e.g. VNPT DNS) do not resolve tile.openstreetmap.org,
+ * while the .fr server works there. If a server cannot load any tile, the map
+ * switches to the next one (openstreetmap.org) by itself. Markers are inline SVG and need
+ * no network (raw.githubusercontent.com / cdnjs are often slow there too).
  *
  * Override the first provider with NEXT_PUBLIC_MAP_TILE_URL (a Leaflet URL
  * template such as https://{s}.example.com/{z}/{x}/{y}.png).
@@ -26,23 +27,16 @@ const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright
 
 export const TILE_PROVIDERS: TileProvider[] = [
   {
-    name: "carto-voyager",
-    url: "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
-    attribution: `${OSM_ATTRIBUTION} &copy; <a href="https://carto.com/attributions">CARTO</a>`,
-    subdomains: "abcd",
-    maxZoom: 20,
+    name: "osm-france",
+    url: "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",
+    attribution: `${OSM_ATTRIBUTION} &copy; OpenStreetMap France`,
+    subdomains: "abc",
+    maxZoom: 19,
   },
   {
     name: "osm",
     url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
     attribution: OSM_ATTRIBUTION,
-    maxZoom: 19,
-  },
-  {
-    name: "osm-france",
-    url: "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",
-    attribution: `${OSM_ATTRIBUTION} &copy; OpenStreetMap France`,
-    subdomains: "abc",
     maxZoom: 19,
   },
 ];
