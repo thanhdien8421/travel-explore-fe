@@ -36,9 +36,9 @@ function fakeLeaflet() {
 }
 
 describe("map tiles", () => {
-  it("starts with the OSM France server (reachable where VN DNS blocks openstreetmap.org)", () => {
-    expect(TILE_PROVIDERS[0]!.url).toContain("tile.openstreetmap.fr");
-    expect(TILE_PROVIDERS.some((p) => p.url.includes("tile.openstreetmap.org"))).toBe(true);
+  it("uses openstreetmap.org first, with a server on another domain as fallback", () => {
+    expect(TILE_PROVIDERS[0]!.url).toContain("tile.openstreetmap.org");
+    expect(TILE_PROVIDERS.some((p) => p.url.includes("tile.openstreetmap.fr"))).toBe(true);
   });
 
   it("every provider credits OpenStreetMap", () => {

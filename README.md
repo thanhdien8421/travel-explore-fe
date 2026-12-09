@@ -83,7 +83,7 @@ They cover the home page, list sorting/search, place detail, the map (one pin pe
 
 All Leaflet maps use `src/lib/map.ts`:
 
-- **Tiles:** OpenStreetMap France (tile.openstreetmap.fr) first, then openstreetmap.org. Some Vietnamese ISPs (e.g. VNPT DNS) do not resolve `*.openstreetmap.org`, while the .fr server works there. If a provider fails 3 tiles before loading any, the map switches to the next one by itself. Set `NEXT_PUBLIC_MAP_TILE_URL` to put your own tile server first.
+- **Tiles:** openstreetmap.org (Vietnamese labels), then OpenStreetMap France (tile.openstreetmap.fr, French labels). Some Vietnamese ISPs (e.g. VNPT DNS) do not resolve `*.openstreetmap.org`; if a provider fails 3 tiles before loading any, the map switches to the next one by itself. A VPN also works around the block. Set `NEXT_PUBLIC_MAP_TILE_URL` to put your own tile server first.
 - **Pins** are inline SVG, so nothing is downloaded from GitHub or cdnjs.
 - **Address search** in the location picker goes through the API (`/api/geocode/*`), not straight to Nominatim.
 

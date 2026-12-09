@@ -40,7 +40,7 @@ test("map still works when tile.openstreetmap.org is blocked (VN ISP DNS)", asyn
 
   await page.goto("/locations/map");
   await expect(pins(page).first()).toBeVisible();
-  // The OpenStreetMap France server (the default) still serves tiles.
+  // Falls back to the OpenStreetMap France tile server.
   await expect(page.locator('.leaflet-tile-pane img.leaflet-tile-loaded[src*="openstreetmap.fr"]').first()).toBeVisible({
     timeout: 30_000,
   });

@@ -2,10 +2,10 @@
  * Shared Leaflet setup: base map tiles with automatic provider fallback, and
  * marker icons drawn as inline SVG.
  *
- * Tiles come from the OpenStreetMap France server (tile.openstreetmap.fr) first:
- * some Vietnamese ISPs (e.g. VNPT DNS) do not resolve tile.openstreetmap.org,
- * while the .fr server works there. If a server cannot load any tile, the map
- * switches to the next one (openstreetmap.org) by itself. Markers are inline SVG and need
+ * Tiles come from openstreetmap.org (labels in Vietnamese). Some Vietnamese ISPs
+ * (e.g. VNPT DNS) do not resolve tile.openstreetmap.org; if it cannot load any
+ * tile, the map switches to the OpenStreetMap France server (French labels)
+ * by itself. Markers are inline SVG and need
  * no network (raw.githubusercontent.com / cdnjs are often slow there too).
  *
  * Override the first provider with NEXT_PUBLIC_MAP_TILE_URL (a Leaflet URL
@@ -27,16 +27,16 @@ const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright
 
 export const TILE_PROVIDERS: TileProvider[] = [
   {
+    name: "osm",
+    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    attribution: OSM_ATTRIBUTION,
+    maxZoom: 19,
+  },
+  {
     name: "osm-france",
     url: "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png",
     attribution: `${OSM_ATTRIBUTION} &copy; OpenStreetMap France`,
     subdomains: "abc",
-    maxZoom: 19,
-  },
-  {
-    name: "osm",
-    url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
-    attribution: OSM_ATTRIBUTION,
     maxZoom: 19,
   },
 ];
