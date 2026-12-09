@@ -2,6 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type * as L from "leaflet";
+import { addBaseTiles, pinIcon } from "@/lib/map";
+import { apiService } from "@/lib/api";
+import { useAuth } from "@/contexts/auth-context";
 
 interface LocationPickerProps {
   latitude: number | null;
@@ -23,6 +26,7 @@ export default function LocationPicker({
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const { token } = useAuth();
 
   // Default coordinates (Ho Chi Minh City center)
   const defaultLat = 10.7756;
@@ -39,14 +43,8 @@ export default function LocationPicker({
       // Dynamically import Leaflet
       const L = await import("leaflet");
 
-      // Fix for default markers in Leaflet with Next.js
-      const iconDefault = L.Icon.Default.prototype as unknown as { _getIconUrl?: string };
-      delete iconDefault._getIconUrl;
-      L.Icon.Default.mergeOptions({
-        iconRetinaUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png",
-        iconUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png",
-        shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
-      });
+      // Inline SVG pins: no marker images from cdnjs
+      L.Marker.prototype.options.icon = pinIcon(L, "red");
 
       if (mapContainerRef.current && !mapRef.current) {
         // Initialize map
@@ -55,10 +53,8 @@ export default function LocationPicker({
 
         mapRef.current = L.map(mapContainerRef.current).setView([initialLat, initialLng], 13);
 
-        // Add OpenStreetMap tiles
-        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        }).addTo(mapRef.current);
+        // Base tiles with automatic fallback (some VN networks block openstreetmap.org)
+        addBaseTiles(L, mapRef.current);
 
         // Add initial marker if coordinates exist
         if (latitude && longitude) {
@@ -101,44 +97,37 @@ export default function LocationPicker({
   };
 
   const reverseGeocode = async (lat: number, lng: number) => {
+    if (!token) return;
     try {
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&accept-language=vi`
-      );
-      const data = await response.json();
-
-      if (data.display_name && onAddressChange) {
-        onAddressChange(data.display_name);
+      const address = await apiService.geocodeReverse(lat, lng, token);
+      if (address && onAddressChange) {
+        onAddressChange(address);
       }
     } catch (error) {
+      // The pin is already placed; the address is only a convenience.
       console.error("Error reverse geocoding:", error);
     }
   };
 
   const searchLocation = async () => {
-    if (!searchQuery.trim()) return;
+    if (!searchQuery.trim() || !token) return;
 
     setIsSearching(true);
+    setNotice(null);
     try {
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(searchQuery)}&accept-language=vi&limit=1`
-      );
-      const data = await response.json();
-
-      if (data.length > 0) {
-        const { lat, lon } = data[0];
-        const latitude = parseFloat(lat);
-        const longitude = parseFloat(lon);
-
-        updateMarker(latitude, longitude);
-        onLocationChange(latitude, longitude);
-
-        if (onAddressChange) {
-          onAddressChange(data[0].display_name);
-        }
+      const results = await apiService.geocodeSearch(searchQuery.trim(), token);
+      const first = results[0];
+      if (!first) {
+        setNotice("Không tìm thấy địa chỉ này. Hãy thử ghi rõ hơn hoặc chấm trực tiếp trên bản đồ.");
+        return;
       }
+
+      updateMarker(first.lat, first.lon);
+      onLocationChange(first.lat, first.lon);
+      onAddressChange?.(first.displayName);
     } catch (error) {
       console.error("Error searching location:", error);
+      setNotice("Không thể tìm địa chỉ lúc này. Bạn vẫn có thể chấm vị trí trên bản đồ.");
     } finally {
       setIsSearching(false);
     }

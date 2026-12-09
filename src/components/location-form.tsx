@@ -5,6 +5,7 @@ import LocationPicker from "@/components/location-picker";
 import MultiImageUpload from "@/components/multi-image-upload";
 import { apiService, API_BASE_URL, CreatePlaceDto, Category, PlaceDetail } from "@/lib/api";
 import { MdLightbulb } from "react-icons/md";
+import { compressImage } from "@/lib/image-compress";
 
 interface PlaceFormData {
   name: string;
@@ -253,7 +254,9 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
 
       for (let i = 0; i < uploadedImages.newImages.length; i++) {
         const image = uploadedImages.newImages[i];
-        const fileExt = image.file.name.split('.').pop();
+        // Large photos are shrunk to <=1920px JPEG first (much faster pages later).
+        const file = await compressImage(image.file);
+        const fileExt = file.name.split('.').pop();
         // Simple filename without path
         const simpleFileName = `${Date.now()}-${i}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
@@ -278,19 +281,27 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
           throw new Error(`Không thể lấy signed URL: ${signedUrlResponse.status}`);
         }
 
-        const { signedUrl } = await signedUrlResponse.json();
+        const { signedUrl, imageId } = await signedUrlResponse.json();
 
         // Step 2: Upload file to Supabase using signed URL
         const uploadResponse = await fetch(signedUrl, {
           method: 'PUT',
-          body: image.file,
+          body: file,
           headers: {
-            'Content-Type': image.file.type,
+            'Content-Type': file.type,
           },
-        });
+        }).catch(() => null);
 
-        if (!uploadResponse.ok) {
-          throw new Error(`Upload failed with status ${uploadResponse.status}`);
+        if (!uploadResponse?.ok) {
+          // The backend already saved the image row: remove it, or the place
+          // would show a broken image forever.
+          if (imageId) {
+            await fetch(`${API_URL}/api/upload/image/${imageId}`, {
+              method: 'DELETE',
+              headers: { 'Authorization': `Bearer ${token}` },
+            }).catch(() => undefined);
+          }
+          throw new Error(`Upload failed with status ${uploadResponse?.status ?? 'network error'}`);
         }
       }
     } catch (err) {

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { TravelPlanItem } from "@/lib/api";
 import { getImageUrl } from "@/lib/image-utils";
 import { escapeHtml } from "@/lib/html";
+import { addBaseTiles, pinIcon } from "@/lib/map";
 
 interface PlanMapProps {
   items: TravelPlanItem[];
@@ -29,27 +30,15 @@ export default function PlanMap({ items, selectedPlaceId, onPlaceSelect }: PlanM
       try {
         const L = (await import("leaflet")).default;
         
-        // Fix for default markers in Leaflet with Next.js
-        const DefaultIcon = L.icon({
-          iconUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png",
-          shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png",
-          iconSize: [25, 41],
-          iconAnchor: [12, 41],
-          popupAnchor: [1, -34],
-          shadowSize: [41, 41],
-        });
-
-        L.Marker.prototype.options.icon = DefaultIcon;
+        // Inline SVG pins: no marker images from GitHub/cdnjs
+        L.Marker.prototype.options.icon = pinIcon(L, "blue");
 
         if (mapRef.current && !mapInstanceRef.current) {
           // Initialize the map
           const map = L.map(mapRef.current).setView([DEFAULT_LAT, DEFAULT_LNG], 13);
 
-          // Add OpenStreetMap tiles
-          L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 19,
-          }).addTo(map);
+          // Base tiles with automatic fallback (some VN networks block openstreetmap.org)
+          addBaseTiles(L, map);
 
           mapInstanceRef.current = map;
 
@@ -87,31 +76,12 @@ export default function PlanMap({ items, selectedPlaceId, onPlaceSelect }: PlanM
         const L = (await import("leaflet")).default;
         const map = mapInstanceRef.current as L.Map & {
           placeMarkers?: Map<string, L.Marker>;
-          defaultIcon?: L.Icon;
-          selectedIcon?: L.Icon;
+          defaultIcon?: L.DivIcon;
+          selectedIcon?: L.DivIcon;
         };
 
-        // Create icons if not exists
-        if (!map.defaultIcon) {
-          map.defaultIcon = L.icon({
-            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
-            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-            iconSize: [25, 41],
-            iconAnchor: [12, 41],
-            popupAnchor: [1, -34],
-            shadowSize: [41, 41]
-          });
-        }
-        if (!map.selectedIcon) {
-          map.selectedIcon = L.icon({
-            iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-            shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-            iconSize: [25, 41],
-            iconAnchor: [12, 41],
-            popupAnchor: [1, -34],
-            shadowSize: [41, 41]
-          });
-        }
+        map.defaultIcon ??= pinIcon(L, "blue");
+        map.selectedIcon ??= pinIcon(L, "red");
 
         // Ensure placeMarkers map exists
         if (!map.placeMarkers || !(map.placeMarkers instanceof Map)) {
@@ -125,7 +95,7 @@ export default function PlanMap({ items, selectedPlaceId, onPlaceSelect }: PlanM
         // Add new markers
         items.forEach((item) => {
           const place = item.place;
-          if (!place.latitude || !place.longitude) return;
+          if (place.latitude == null || place.longitude == null) return;
 
           // Get image URL
           const imageUrl = place.cover_image_url ? getImageUrl(place.cover_image_url) : '/images/placeholder.png';

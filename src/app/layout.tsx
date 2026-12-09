@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Playfair_Display, Roboto } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/auth-context";
+import { preconnect } from "react-dom";
 
 const inter = Inter({
   variable: "--font-inter",
@@ -45,6 +46,9 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // Every page talks to the API from the browser: open that connection early.
+  preconnect(process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000", { crossOrigin: "anonymous" });
+
   return (
     <html lang="vi">
       <body

@@ -66,12 +66,11 @@ export default function LocationDetail({ params }: Props) {
     if (location?.name) document.title = `${location.name.trim()} | Travel Explore`;
   }, [location?.name]);
 
-  // Fetch reviews when reviews section comes into view or after location loads
+  // Reviews only need the slug from the URL, so load them in parallel with the
+  // place instead of waiting for it (saves a full API round trip).
   useEffect(() => {
-    if (location && location.slug) {
-      fetchReviews();
-    }
-  }, [location?.slug]);
+    fetchReviews();
+  }, [resolvedParams.id]);
 
   const fetchLocation = async () => {
     try {
@@ -93,13 +92,13 @@ export default function LocationDetail({ params }: Props) {
   };
 
   const fetchReviews = async () => {
-    if (!location) return;
-    
     try {
       setReviewsLoading(true);
-      const fetchedReviews = await apiService.getPlaceReviews(location.slug);
+      const fetchedReviews = await apiService.getPlaceReviews(resolvedParams.id);
       setReviews(fetchedReviews);
     } catch (err) {
+      // An unknown slug already shows the not-found page; no extra toast.
+      if (err instanceof Error && /not found/i.test(err.message)) return;
       console.error("Error fetching reviews:", err);
       setToastMessage("Không thể tải đánh giá. Vui lòng tải lại trang.");
       setTimeout(() => setToastMessage(null), 3000);

@@ -1313,6 +1313,24 @@ class ApiService {
 
   // Change password
   // Current user's own counters (visits, reviews, plans, bookings)
+  /** Address -> coordinates, through the API (browsers on some VN networks cannot reach Nominatim). */
+  async geocodeSearch(query: string, token: string): Promise<Array<{ lat: number; lon: number; displayName: string }>> {
+    const response = await this.fetchWithError(
+      `${this.baseUrl}/api/geocode/search?q=${encodeURIComponent(query)}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    ) as { data: Array<{ lat: number; lon: number; displayName: string }> };
+    return response.data;
+  }
+
+  /** Coordinates -> address, through the API. */
+  async geocodeReverse(lat: number, lon: number, token: string): Promise<string | null> {
+    const response = await this.fetchWithError(
+      `${this.baseUrl}/api/geocode/reverse?lat=${lat}&lon=${lon}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    ) as { displayName: string | null };
+    return response.displayName;
+  }
+
   async getMyStats(token: string): Promise<{ totalVisits: number; totalReviews: number; totalPlans: number; totalBookings: number }> {
     return this.fetchWithError(`${this.baseUrl}/api/users/stats`, {
       headers: { Authorization: `Bearer ${token}` },

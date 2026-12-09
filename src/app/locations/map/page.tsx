@@ -10,6 +10,7 @@ import Image from "next/image";
 import { getImageUrl } from "@/lib/image-utils";
 import { formatRating } from "@/lib/rating-utils";
 import { escapeHtml } from "@/lib/html";
+import { addBaseTiles, pinIcon } from "@/lib/map";
 
 export default function MapPage() {
     const [searchQuery, setSearchQuery] = useState("");
@@ -21,6 +22,8 @@ export default function MapPage() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [isAISearch, setIsAISearch] = useState(false);
     const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+    // Markers can only be drawn once Leaflet has loaded; data may arrive first.
+    const [mapReady, setMapReady] = useState(false);
     const mapRef = useRef(null);
 
     // Default Ho Chi Minh City center
@@ -143,28 +146,13 @@ export default function MapPage() {
             try {
                 const L = (await import('leaflet')).default;
 
-                // Fix for default markers in Leaflet with Next.js
-                const DefaultIcon = L.icon({
-                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
-                    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-                    iconSize: [25, 41],
-                    iconAnchor: [12, 41],
-                    popupAnchor: [1, -34],
-                    shadowSize: [41, 41]
-                });
-
-                L.Marker.prototype.options.icon = DefaultIcon;
-
                 const mapElement = mapRef.current as unknown as { _leaflet?: boolean; _leafletMap?: L.Map & { placeMarkers?: L.Marker[] }; _layerGroup?: L.LayerGroup };
                 if (mapElement && !mapElement._leaflet) {
                     // Initialize map
                     const map = L.map(mapRef.current as unknown as HTMLElement).setView([DEFAULT_LAT, DEFAULT_LNG], 13) as L.Map & { placeMarkers?: L.Marker[] };
 
-                    // Add OSM tiles
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-                        maxZoom: 19,
-                    }).addTo(map);
+                    // Base tiles with automatic fallback (some VN networks block openstreetmap.org)
+                    addBaseTiles(L, map);
 
                     // Store layerGroup for later cleanup and init placeMarkers
                     mapElement._layerGroup = L.layerGroup().addTo(map);
@@ -172,6 +160,7 @@ export default function MapPage() {
                     mapElement._leafletMap = map;
                     map.placeMarkers = [];
                 }
+                setMapReady(true);
             } catch (err) {
                 console.error('Error initializing map:', err);
             }
@@ -186,37 +175,19 @@ export default function MapPage() {
             const mapElement = mapRef.current as unknown as { 
                 _leafletMap?: L.Map & { 
                     placeMarkers?: Map<string, L.Marker>;
-                    defaultIcon?: L.Icon;
-                    selectedIcon?: L.Icon;
+                    defaultIcon?: L.DivIcon;
+                    selectedIcon?: L.DivIcon;
                 } 
             };
-            if (!mapElement?._leafletMap) return;
+            if (!mapReady || !mapElement?._leafletMap) return;
 
             try {
                 const L = (await import('leaflet')).default;
                 const map = mapElement._leafletMap;
 
-                // Create icons if not exists
-                if (!map.defaultIcon) {
-                    map.defaultIcon = L.icon({
-                        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
-                        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-                        iconSize: [25, 41],
-                        iconAnchor: [12, 41],
-                        popupAnchor: [1, -34],
-                        shadowSize: [41, 41]
-                    });
-                }
-                if (!map.selectedIcon) {
-                    map.selectedIcon = L.icon({
-                        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-                        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-                        iconSize: [25, 41],
-                        iconAnchor: [12, 41],
-                        popupAnchor: [1, -34],
-                        shadowSize: [41, 41]
-                    });
-                }
+                // Icons are inline SVG, so they never wait on a CDN
+                map.defaultIcon ??= pinIcon(L, "blue");
+                map.selectedIcon ??= pinIcon(L, "red");
 
                 // Ensure placeMarkers map exists
                 if (!map.placeMarkers || !(map.placeMarkers instanceof Map)) {
@@ -229,7 +200,7 @@ export default function MapPage() {
 
                 // Add new markers
                 locations.forEach(place => {
-                    if (!place.latitude || !place.longitude) return;
+                    if (place.latitude == null || place.longitude == null) return;
 
                     const marker = L.marker([place.latitude, place.longitude], {
                         icon: map.defaultIcon
@@ -315,7 +286,7 @@ export default function MapPage() {
         };
 
         updateMarkers();
-    }, [locations]);
+    }, [locations, mapReady]);
 
     // Handle card click - highlight marker and open popup
     const handleCardClick = async (place: PlaceSummary) => {
@@ -324,8 +295,8 @@ export default function MapPage() {
         const mapElement = mapRef.current as unknown as { 
             _leafletMap?: L.Map & { 
                 placeMarkers?: Map<string, L.Marker>;
-                defaultIcon?: L.Icon;
-                selectedIcon?: L.Icon;
+                defaultIcon?: L.DivIcon;
+                selectedIcon?: L.DivIcon;
             } 
         };
         if (!mapElement?._leafletMap) return;

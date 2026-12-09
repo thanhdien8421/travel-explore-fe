@@ -208,3 +208,10 @@ iframe {
   z-index: 1000 !important;
 }
 
+
+/* SVG map pins (lib/map.ts): no Leaflet default white box, soft shadow. */
+.te-map-pin {
+  background: transparent;
+  border: none;
+  filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35));
+}

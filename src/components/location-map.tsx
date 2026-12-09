@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from 'react';
+import { addBaseTiles, pinIcon } from '@/lib/map';
 
 interface LocationMapProps {
   latitude: number;
@@ -26,27 +27,15 @@ export default function LocationMap({ latitude, longitude, placeName, address }:
 
         const L = (await import('leaflet')).default;
         
-        // Fix for default markers in Leaflet with Next.js
-        const DefaultIcon = L.icon({
-          iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-          shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-          iconSize: [25, 41],
-          iconAnchor: [12, 41],
-          popupAnchor: [1, -34],
-          shadowSize: [41, 41]
-        });
-        
-        L.Marker.prototype.options.icon = DefaultIcon;
+        // Inline SVG pins: no marker images from GitHub/cdnjs
+        L.Marker.prototype.options.icon = pinIcon(L, "red");
 
         if (mapRef.current && !mapInstanceRef.current) {
           // Initialize the map
           const map = L.map(mapRef.current).setView([latitude, longitude], 15);
 
-          // Add OpenStreetMap tiles
-          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-            maxZoom: 19,
-          }).addTo(map);
+          // Base tiles with automatic fallback (some VN networks block openstreetmap.org)
+          addBaseTiles(L, map);
 
           // Add a marker for the place with a nice custom style
           const marker = L.marker([latitude, longitude]).addTo(map);
