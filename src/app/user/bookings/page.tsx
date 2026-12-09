@@ -79,7 +79,7 @@ export default function UserBookingsPage() {
       fetchBookings();
     } catch (err: unknown) {
       const error = err as Error;
-      alert(error.message || "Không thể hủy đặt chỗ");
+      setError(error.message || "Không thể hủy đặt chỗ");
     }
   };
 
@@ -99,7 +99,7 @@ export default function UserBookingsPage() {
         <main className="flex-1 overflow-y-auto bg-gray-50 p-4 sm:p-6 lg:p-8">
           <div className="max-w-4xl">
           <div className="mb-6">
-            <h1 className="text-xl sm:text-2xl font-bold text-gray-900" style={{ fontFamily: "'Playfair Display', serif" }}>Đặt chỗ của tôi</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-gray-900" style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}>Đặt chỗ của tôi</h1>
             <p className="text-sm sm:text-base text-gray-600 mt-1">Quản lý các lượt đặt chỗ tại địa điểm</p>
           </div>
 

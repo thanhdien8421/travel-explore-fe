@@ -1,46 +1,39 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import Image from "next/image";
+import { useEffect } from "react";
 import NavBar from "@/components/nav-bar";
+import Footer from "@/components/footer";
 import LocationForm from "@/components/location-form";
+import { useAuth } from "@/contexts/auth-context";
+import { openLoginModal } from "@/lib/auth-events";
 
 export default function AddLocationPage() {
   const router = useRouter();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const { isAuthenticated, isLoading } = useAuth();
 
+  // Ask anonymous visitors to log in right away; the form appears once they do.
   useEffect(() => {
-    // Check if user is authenticated
-    const token = localStorage.getItem("auth_token");
-    if (!token) {
-      router.push("/login?redirect=/locations/add");
-    } else {
-      setIsAuthenticated(true);
-    }
-    setIsLoading(false);
-  }, [router]);
-
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="inline-block">
-            <div className="relative w-12 h-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-4 border-gray-300"></div>
-              <div className="animate-spin absolute top-0 left-0 w-12 h-12 rounded-full border-4 border-transparent border-t-gray-700 border-r-gray-700"></div>
-            </div>
-          </div>
-          <p className="text-gray-600 mt-4">Đang tải...</p>
-        </div>
-      </div>
-    );
-  }
+    if (!isLoading && !isAuthenticated) openLoginModal();
+  }, [isLoading, isAuthenticated]);
 
   if (!isAuthenticated) {
-    return null; // Will redirect
+    return (
+      <div className="min-h-screen bg-gray-50">
+        <NavBar />
+        <main className="max-w-xl mx-auto px-4 py-24 text-center">
+          <h1 className="text-2xl font-bold text-gray-900 mb-3">Thêm Địa Điểm Mới</h1>
+          <p className="text-gray-600 mb-6">Vui lòng đăng nhập để chia sẻ địa điểm với cộng đồng.</p>
+          <button
+            type="button"
+            onClick={openLoginModal}
+            className="px-6 py-2.5 bg-gray-900 text-white font-semibold rounded-lg hover:bg-gray-800 transition-colors"
+          >
+            Đăng nhập
+          </button>
+        </main>
+      </div>
+    );
   }
 
   return (
@@ -85,47 +78,7 @@ export default function AddLocationPage() {
           }}
         />
       </main>
-
-      {/* Footer */}
-      <footer className="bg-gray-900 text-white">
-        <div className="max-w-7xl mx-auto px-4 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div className="col-span-1 md:col-span-2">
-              <div className="flex-shrink-0">
-                <Link href="/" className="flex items-center">
-                  <img src="/logo.png" alt="Travel Explore Logo" className="h-16 w-auto mr-3 mb-2 rounded-2xl" />
-                </Link>
-              </div>
-              <p className="text-gray-400 mb-4 max-w-md text-sm">
-                Khám phá những điểm đến mới mẻ và những trải nghiệm độc đáo <br /> tại Việt Nam cùng chúng tôi.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold mb-4">Liên kết</h3>
-              <ul className="space-y-2">
-                <li><Link href="/" className="text-gray-400 hover:text-white transition-colors">Trang chủ</Link></li>
-                <li><Link href="/locations" className="text-gray-400 hover:text-white transition-colors">Địa điểm</Link></li>
-                <li><Link href="/partner" className="text-gray-400 hover:text-white transition-colors">Trở thành đối tác</Link></li>
-                {/* <li><Link href="/locations/add" className="text-gray-400 hover:text-white transition-colors">Thêm địa điểm</Link></li>
-                <li><Link href="/admin" className="text-gray-400 hover:text-white transition-colors">Quản lý</Link></li> */}
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="text-lg font-semibold mb-4">Liên hệ</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li>Email: contact@travelexplore.vn</li>
-                <li>Phone: +84 123 456 789</li>
-                <li>Địa chỉ: TP. Hồ Chí Minh, Việt Nam</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-            <p>&copy; 2025 Travel Explore. All right reserved.</p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

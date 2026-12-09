@@ -5,9 +5,12 @@ import { useRouter } from "next/navigation";
 import NavBar from "@/components/nav-bar";
 import UserSidebar from "@/components/user-sidebar";
 import { apiService } from "@/lib/api";
+import { useAuth } from "@/contexts/auth-context";
+import { getRoleLabel } from "@/lib/roles";
 
 export default function UserProfilePage() {
   const router = useRouter();
+  const { user: authUser, token: authToken, setUser } = useAuth();
   const [token, setToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -33,33 +36,21 @@ export default function UserProfilePage() {
   const [showPasswordForm, setShowPasswordForm] = useState(false);
 
   useEffect(() => {
-    const savedToken = localStorage.getItem("auth_token");
-    if (!savedToken) {
+    // AuthRouteGuard (user/layout.tsx) guarantees a logged-in user here.
+    if (!authUser || !authToken) {
       router.push("/");
       return;
     }
-
-    try {
-      const payload = JSON.parse(atob(savedToken.split(".")[1]));
-      if (payload.role !== "USER") {
-        router.push("/");
-        return;
-      }
-      setProfile({
-        fullName: payload.fullName || "",
-        email: payload.email || "",
-        createdAt: payload.createdAt || new Date().toISOString(),
-        role: payload.role || "USER",
-      });
-      setEditedName(payload.fullName || "");
-    } catch {
-      router.push("/");
-      return;
-    }
-
-    setToken(savedToken);
+    setProfile({
+      fullName: authUser.fullName || "",
+      email: authUser.email || "",
+      createdAt: authUser.createdAt || "",
+      role: authUser.role || "USER",
+    });
+    setEditedName(authUser.fullName || "");
+    setToken(authToken);
     setLoading(false);
-  }, [router]);
+  }, [authUser, authToken, router]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -70,6 +61,7 @@ export default function UserProfilePage() {
       setError(null);
       await apiService.updateUserProfile({ fullName: editedName }, token);
       setProfile({ ...profile, fullName: editedName });
+      if (authUser) setUser({ ...authUser, fullName: editedName });
       setSuccess("Cập nhật thông tin thành công!");
       setIsEditing(false);
       setTimeout(() => setSuccess(null), 3000);
@@ -114,14 +106,6 @@ export default function UserProfilePage() {
     }
   };
 
-  const getRoleLabel = (role: string) => {
-    switch (role) {
-      case "ADMIN": return "Quản trị viên";
-      case "PARTNER": return "Đối tác";
-      case "CONTRIBUTOR": return "Cộng tác viên";
-      default: return "Người dùng";
-    }
-  };
 
   if (loading || !token) {
     return (
@@ -149,7 +133,7 @@ export default function UserProfilePage() {
                   <div className="flex-1 pt-2 sm:pt-0 sm:pb-2">
                     <h1 
                       className="text-2xl font-bold text-gray-900"
-                      style={{ fontFamily: "'Playfair Display', serif" }}
+                      style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                     >
                       {profile.fullName || "Người dùng"}
                     </h1>

@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import NavBar from "@/components/nav-bar";
+import Footer from "@/components/footer";
 import LocationBadge from "@/components/location-badge";
 import SearchOverlay from "@/components/search/search-overlay";
 import LocationCard from "@/components/card-list/location-card";
@@ -11,22 +12,34 @@ import { CustomDropdown } from "@/components/ui/custom-dropdown";
 import { apiService, PlaceSummary, Category } from "@/lib/api";
 import Link from "next/link";
 
+const SORT_OPTIONS = ["name_asc", "name_desc", "rating_desc", "newest"];
+
 export default function LocationsPage() {
+    // useSearchParams needs a Suspense boundary in the App Router.
+    return (
+        <Suspense fallback={<div className="min-h-screen bg-[rgb(252,252,252)]" />}>
+            <LocationsPageContent />
+        </Suspense>
+    );
+}
+
+function LocationsPageContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
     const queryQ = searchParams.get("q") || "";
     const queryPage = searchParams.get("page") || "1";
+    const queryCategory = searchParams.get("category") || "";
+    const querySort = searchParams.get("sort") || "";
 
     const ITEMS_PER_PAGE = 12;
 
     const [locations, setLocations] = useState<PlaceSummary[]>([]);
-    const [filteredLocations, setFilteredLocations] = useState<PlaceSummary[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState(queryQ);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
-    const [selectedCategory, setSelectedCategory] = useState("");
-    const [sortBy, setSortBy] = useState("name_asc");
+    const [selectedCategory, setSelectedCategory] = useState(queryCategory);
+    const [sortBy, setSortBy] = useState(SORT_OPTIONS.includes(querySort) ? querySort : "name_asc");
     const [categories, setCategories] = useState<Category[]>([]);
     const [currentPage, setCurrentPage] = useState(parseInt(queryPage) || 1);
     const [totalResults, setTotalResults] = useState(0);
@@ -100,17 +113,6 @@ export default function LocationsPage() {
         }
     };
 
-    const applyFiltersAndSort = () => {
-        // Filtering and sorting now done server-side via API
-        setFilteredLocations(locations);
-    };
-
-    // Apply filters and sort whenever locations change
-    useEffect(() => {
-        applyFiltersAndSort();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [locations]);
-
     const handleSearch = (query: string, isAI?: boolean) => {
         setSearchQuery(query);
         setIsAISearch(isAI || false);
@@ -126,7 +128,9 @@ export default function LocationsPage() {
         if (currentPage !== 1) params.set("page", currentPage.toString());
 
         const queryString = params.toString();
-        router.push(queryString ? `/locations?${queryString}` : "/locations", { scroll: false });
+        // Keep the URL shareable without stacking history entries; skip no-op updates.
+        if (queryString === window.location.search.replace(/^\?/, "")) return;
+        router.replace(queryString ? `/locations?${queryString}` : "/locations", { scroll: false });
     }, [searchQuery, selectedCategory, sortBy, currentPage, router]);
 
     const totalPages = Math.ceil(totalResults / ITEMS_PER_PAGE);
@@ -148,7 +152,7 @@ export default function LocationsPage() {
                     <div className="text-center mb-6 sm:mb-8">
                         <h1
                             className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold text-gray-900 mb-3 sm:mb-4"
-                            style={{ fontFamily: "'Playfair Display', serif" }}
+                            style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                         >
                             Chưa tìm được địa điểm mong muốn?
                         </h1>
@@ -211,7 +215,10 @@ export default function LocationsPage() {
 
                         <CustomDropdown
                             value={selectedCategory}
-                            onChange={(value) => setSelectedCategory(value)}
+                            onChange={(value) => {
+                                setSelectedCategory(value);
+                                setCurrentPage(1);
+                            }}
                             placeholder="Tất cả danh mục"
                             options={[
                                 { value: "", label: "Tất cả danh mục" },
@@ -224,12 +231,15 @@ export default function LocationsPage() {
 
                         <CustomDropdown
                             value={sortBy}
-                            onChange={(value) => setSortBy(value)}
+                            onChange={(value) => {
+                                setSortBy(value);
+                                setCurrentPage(1);
+                            }}
                             placeholder="Sắp xếp"
                             options={[
                                 { value: "name_asc", label: "Tên A - Z" },
                                 { value: "name_desc", label: "Tên Z - A" },
-                                { value: "rating", label: "Đánh giá cao nhất" },
+                                { value: "rating_desc", label: "Đánh giá cao nhất" },
                                 { value: "newest", label: "Mới nhất" },
                             ]}
                         />
@@ -287,16 +297,16 @@ export default function LocationsPage() {
                 )}
 
                 {/* Locations Grid */}
-                {!loading && !error && filteredLocations.length > 0 && (
+                {!loading && !error && locations.length > 0 && (
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch">
-                        {filteredLocations.map((location) => (
+                        {locations.map((location) => (
                             <LocationCard key={location.id} location={location} />
                         ))}
                     </div>
                 )}
 
                 {/* Pagination */}
-                {!loading && !error && filteredLocations.length > 0 && totalPages > 1 && (
+                {!loading && !error && locations.length > 0 && totalPages > 1 && (
                     <div className="flex flex-col items-center mt-12">
                         <nav className="flex items-center space-x-2">
                             <button
@@ -350,47 +360,7 @@ export default function LocationsPage() {
                     </div>
                 )}
             </main>
-
-            {/* Footer */}
-            <footer className="bg-gray-900 text-white">
-                <div className="max-w-7xl mx-auto px-4 py-12">
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-                        <div className="col-span-1 md:col-span-2">
-                            <div className="flex-shrink-0">
-                                <Link href="/" className="flex items-center">
-                                    <img src="/logo.png" alt="Travel Explore Logo" className="h-16 w-auto mr-3 mb-2 rounded-2xl" />
-                                </Link>
-                            </div>
-                            <p className="text-gray-400 mb-4 max-w-md text-sm">
-                                Khám phá những điểm đến mới mẻ và những trải nghiệm độc đáo <br /> tại Việt Nam cùng chúng tôi.
-                            </p>
-                        </div>
-                        <div>
-                            <h3 className="text-lg font-semibold mb-4">Liên kết</h3>
-                            <ul className="space-y-2">
-                                <li><Link href="/" className="text-gray-400 hover:text-white transition-colors">Trang chủ</Link></li>
-                                <li><Link href="/locations" className="text-gray-400 hover:text-white transition-colors">Địa điểm</Link></li>
-                                <li><Link href="/partner" className="text-gray-400 hover:text-white transition-colors">Trở thành đối tác</Link></li>
-                                {/* <li><Link href="/locations/add" className="text-gray-400 hover:text-white transition-colors">Thêm địa điểm</Link></li>
-                <li><Link href="/admin" className="text-gray-400 hover:text-white transition-colors">Quản lý</Link></li> */}
-                            </ul>
-                        </div>
-
-                        <div>
-                            <h3 className="text-lg font-semibold mb-4">Liên hệ</h3>
-                            <ul className="space-y-2 text-gray-400">
-                                <li>Email: contact@travelexplore.vn</li>
-                                <li>Phone: +84 123 456 789</li>
-                                <li>Địa chỉ: TP. Hồ Chí Minh, Việt Nam</li>
-                            </ul>
-                        </div>
-                    </div>
-
-                    <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-                        <p>&copy; 2025 Travel Explore. All right reserved.</p>
-                    </div>
-                </div>
-            </footer>
+            <Footer />
         </div>
     );
 }

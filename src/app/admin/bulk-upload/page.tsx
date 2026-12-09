@@ -11,35 +11,18 @@ export default function BulkUploadPage() {
   const [log, setLog] = useState<string[]>([]);
 
   const handleBulkUpload = async () => {
+    const token = localStorage.getItem('auth_token');
+    if (!token) {
+      setLog(['Vui lòng đăng nhập bằng tài khoản quản trị.']);
+      return;
+    }
     setIsUploading(true);
     setLog([]);
-    
-    // Override console.log to capture output
-    const originalLog = console.log;
-    const originalError = console.error;
-    const originalWarn = console.warn;
-    
-    const captureLog = (...args: unknown[]) => {
-      const message = args.map(arg => 
-        typeof arg === 'object' ? JSON.stringify(arg, null, 2) : String(arg)
-      ).join(' ');
-      setLog(prev => [...prev, message]);
-      originalLog(...args);
-    };
-    
-    console.log = captureLog;
-    console.error = captureLog;
-    console.warn = captureLog;
-    
     try {
-      await bulkUploadPlaces();
+      await bulkUploadPlaces(token, (line) => setLog((prev) => [...prev, line]));
     } catch (error) {
-      console.error('Bulk upload failed:', error);
+      setLog((prev) => [...prev, `Lỗi: ${error instanceof Error ? error.message : String(error)}`]);
     } finally {
-      // Restore original console methods
-      console.log = originalLog;
-      console.error = originalError;
-      console.warn = originalWarn;
       setIsUploading(false);
     }
   };
@@ -56,7 +39,7 @@ export default function BulkUploadPage() {
               <div className="mb-6 lg:mb-8">
                 <h1 
                   className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-2"
-                  style={{ fontFamily: "'Playfair Display', serif" }}
+                  style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                 >
                   Tải lên hàng loạt
                 </h1>
@@ -69,7 +52,7 @@ export default function BulkUploadPage() {
               <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6 mb-6">
                 <h2 
                   className="text-xl font-bold text-gray-900 mb-4"
-                  style={{ fontFamily: "'Playfair Display', serif" }}
+                  style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                 >
                   Quy trình tải lên
                 </h2>

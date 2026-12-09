@@ -9,6 +9,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { getImageUrl } from "@/lib/image-utils";
 import { formatRating } from "@/lib/rating-utils";
+import { escapeHtml } from "@/lib/html";
+import { addBaseTiles, pinIcon } from "@/lib/map";
 
 export default function MapPage() {
     const [searchQuery, setSearchQuery] = useState("");
@@ -20,6 +22,8 @@ export default function MapPage() {
     const [sidebarOpen, setSidebarOpen] = useState(true);
     const [isAISearch, setIsAISearch] = useState(false);
     const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null);
+    // Markers can only be drawn once Leaflet has loaded; data may arrive first.
+    const [mapReady, setMapReady] = useState(false);
     const mapRef = useRef(null);
 
     // Default Ho Chi Minh City center
@@ -39,13 +43,9 @@ export default function MapPage() {
         loadCategories();
     }, []);
 
-    const handleSearch = async (query: string, isAI?: boolean) => {
+    const handleSearch = async (query: string, isAI?: boolean, category: string = selectedCategory) => {
         setSearchQuery(query);
         setIsAISearch(isAI || false);
-        if (!query.trim()) {
-            setLocations([]);
-            return;
-        }
 
         try {
             setLoading(true);
@@ -53,23 +53,26 @@ export default function MapPage() {
 
             let resultData: PlaceSummary[] = [];
 
-            if (isAI) {
+            if (isAI && query.trim()) {
                 // Use AI search
                 const response = await apiService.searchWithAI({ query, limit: 50 });
                 resultData = response.data || [];
             } else {
                 // Use regular search
+                // An empty query shows every place, so the map is never blank.
                 const params: {
-                    q: string;
+                    q?: string;
                     limit: number;
                     category?: string;
                 } = {
-                    q: query,
-                    limit: 50,
+                    limit: 100,
                 };
 
-                if (selectedCategory) {
-                    params.category = selectedCategory;
+                if (query.trim()) {
+                    params.q = query.trim();
+                }
+                if (category) {
+                    params.category = category;
                 }
 
                 const response = await apiService.getLocations(params);
@@ -122,11 +125,18 @@ export default function MapPage() {
 
     const handleCategoryChange = async (category: string) => {
         setSelectedCategory(category);
-        // Re-search with new category
-        if (searchQuery.trim()) {
-            handleSearch(searchQuery);
-        }
+        // Re-search with the new category (state is not updated yet, so pass it)
+        handleSearch(searchQuery, false, category);
     };
+
+    // Initial load: honour ?q= from "Xem trên bản đồ", otherwise show all places.
+    useEffect(() => {
+        const initialQuery = new URLSearchParams(window.location.search).get("q") || "";
+        // On phones the sidebar covers the whole map, so start with it closed.
+        if (window.innerWidth < 640) setSidebarOpen(false);
+        handleSearch(initialQuery);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
     // Initialize Leaflet map with proper marker setup
     useEffect(() => {
@@ -136,28 +146,13 @@ export default function MapPage() {
             try {
                 const L = (await import('leaflet')).default;
 
-                // Fix for default markers in Leaflet with Next.js
-                const DefaultIcon = L.icon({
-                    iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
-                    shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-                    iconSize: [25, 41],
-                    iconAnchor: [12, 41],
-                    popupAnchor: [1, -34],
-                    shadowSize: [41, 41]
-                });
-
-                L.Marker.prototype.options.icon = DefaultIcon;
-
                 const mapElement = mapRef.current as unknown as { _leaflet?: boolean; _leafletMap?: L.Map & { placeMarkers?: L.Marker[] }; _layerGroup?: L.LayerGroup };
                 if (mapElement && !mapElement._leaflet) {
                     // Initialize map
                     const map = L.map(mapRef.current as unknown as HTMLElement).setView([DEFAULT_LAT, DEFAULT_LNG], 13) as L.Map & { placeMarkers?: L.Marker[] };
 
-                    // Add OSM tiles
-                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                        attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-                        maxZoom: 19,
-                    }).addTo(map);
+                    // Base tiles with automatic fallback (some VN networks block openstreetmap.org)
+                    addBaseTiles(L, map);
 
                     // Store layerGroup for later cleanup and init placeMarkers
                     mapElement._layerGroup = L.layerGroup().addTo(map);
@@ -165,6 +160,7 @@ export default function MapPage() {
                     mapElement._leafletMap = map;
                     map.placeMarkers = [];
                 }
+                setMapReady(true);
             } catch (err) {
                 console.error('Error initializing map:', err);
             }
@@ -179,37 +175,19 @@ export default function MapPage() {
             const mapElement = mapRef.current as unknown as { 
                 _leafletMap?: L.Map & { 
                     placeMarkers?: Map<string, L.Marker>;
-                    defaultIcon?: L.Icon;
-                    selectedIcon?: L.Icon;
+                    defaultIcon?: L.DivIcon;
+                    selectedIcon?: L.DivIcon;
                 } 
             };
-            if (!mapElement?._leafletMap) return;
+            if (!mapReady || !mapElement?._leafletMap) return;
 
             try {
                 const L = (await import('leaflet')).default;
                 const map = mapElement._leafletMap;
 
-                // Create icons if not exists
-                if (!map.defaultIcon) {
-                    map.defaultIcon = L.icon({
-                        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
-                        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-                        iconSize: [25, 41],
-                        iconAnchor: [12, 41],
-                        popupAnchor: [1, -34],
-                        shadowSize: [41, 41]
-                    });
-                }
-                if (!map.selectedIcon) {
-                    map.selectedIcon = L.icon({
-                        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-red.png',
-                        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
-                        iconSize: [25, 41],
-                        iconAnchor: [12, 41],
-                        popupAnchor: [1, -34],
-                        shadowSize: [41, 41]
-                    });
-                }
+                // Icons are inline SVG, so they never wait on a CDN
+                map.defaultIcon ??= pinIcon(L, "blue");
+                map.selectedIcon ??= pinIcon(L, "red");
 
                 // Ensure placeMarkers map exists
                 if (!map.placeMarkers || !(map.placeMarkers instanceof Map)) {
@@ -222,7 +200,7 @@ export default function MapPage() {
 
                 // Add new markers
                 locations.forEach(place => {
-                    if (!place.latitude || !place.longitude) return;
+                    if (place.latitude == null || place.longitude == null) return;
 
                     const marker = L.marker([place.latitude, place.longitude], {
                         icon: map.defaultIcon
@@ -239,10 +217,10 @@ export default function MapPage() {
                     const popupContent = `
                         <div class="w-48 sm:w-56 md:w-64 overflow-hidden rounded-lg">
                             <div class="relative h-24 sm:h-28 md:h-32 w-full">
-                                <img src="${imageUrl}" alt="${place.name}" class="w-full h-full object-cover" />
+                                <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(place.name)}" class="w-full h-full object-cover" />
                                 <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
                                 <div class="absolute bottom-2 left-2 right-2">
-                                    <h3 class="text-white font-bold text-xs sm:text-sm line-clamp-1">${place.name}</h3>
+                                    <h3 class="text-white font-bold text-xs sm:text-sm line-clamp-1">${escapeHtml(place.name)}</h3>
                                 </div>
                                 <div class="absolute top-2 right-2 flex items-center gap-1 bg-yellow-500/90 text-white px-1.5 sm:px-2 py-0.5 rounded-full text-[10px] sm:text-xs font-medium">
                                     <svg class="w-2.5 sm:w-3 h-2.5 sm:h-3 fill-current" viewBox="0 0 20 20"><path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/></svg>
@@ -255,10 +233,10 @@ export default function MapPage() {
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
                                     </svg>
-                                    ${place.ward || place.district || 'TP. Hồ Chí Minh'}
+                                    ${escapeHtml(place.ward || place.district || 'TP. Hồ Chí Minh')}
                                 </div>
-                                <p class="text-[10px] sm:text-xs text-gray-600 line-clamp-3 sm:line-clamp-5 mb-2 sm:mb-3">${place.description || 'Khám phá địa điểm thú vị này'}</p>
-                                <a href="/locations/${place.slug}" class="block w-full text-end text-white px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[10px] sm:text-xs font-medium hover:bg-gray-600/10 transition-colors">
+                                <p class="text-[10px] sm:text-xs text-gray-600 line-clamp-3 sm:line-clamp-5 mb-2 sm:mb-3">${escapeHtml(place.description || 'Khám phá địa điểm thú vị này')}</p>
+                                <a href="/locations/${encodeURIComponent(place.slug)}" class="block w-full text-end text-gray-900 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg text-[10px] sm:text-xs font-medium hover:bg-gray-600/10 transition-colors">
                                     Xem chi tiết →
                                 </a>
                             </div>
@@ -308,7 +286,7 @@ export default function MapPage() {
         };
 
         updateMarkers();
-    }, [locations]);
+    }, [locations, mapReady]);
 
     // Handle card click - highlight marker and open popup
     const handleCardClick = async (place: PlaceSummary) => {
@@ -317,8 +295,8 @@ export default function MapPage() {
         const mapElement = mapRef.current as unknown as { 
             _leafletMap?: L.Map & { 
                 placeMarkers?: Map<string, L.Marker>;
-                defaultIcon?: L.Icon;
-                selectedIcon?: L.Icon;
+                defaultIcon?: L.DivIcon;
+                selectedIcon?: L.DivIcon;
             } 
         };
         if (!mapElement?._leafletMap) return;
@@ -379,7 +357,7 @@ export default function MapPage() {
             </div>
 
             {/* Toggle Sidebar Button - Top right corner */}
-            {searchQuery && !sidebarOpen && (
+            {locations.length > 0 && !sidebarOpen && (
                 <button
                     onClick={() => setSidebarOpen(true)}
                     className="absolute top-24 right-4 z-[1000] bg-white text-gray-800 p-2 rounded-lg hover:bg-gray-100 transition-colors shadow-lg"
@@ -403,7 +381,7 @@ export default function MapPage() {
                 {/* Results Sidebar - Absolute positioning with strong shadow */}
                 <div
                     className={`absolute top-0 right-0 bottom-0 w-full sm:w-72 md:w-80 bg-white border-l border-gray-200 flex flex-col transition-transform duration-300 ease-in-out z-[1000] pointer-events-auto ${
-                        sidebarOpen && searchQuery ? "translate-x-0" : "translate-x-full pointer-events-none"
+                        sidebarOpen && locations.length > 0 ? "translate-x-0" : "translate-x-full pointer-events-none"
                     }`}
                     style={{
                         boxShadow: "-4px 0 16px rgba(0, 0, 0, 0.15)"

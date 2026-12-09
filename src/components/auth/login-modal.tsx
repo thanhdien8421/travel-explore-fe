@@ -100,7 +100,7 @@ export default function LoginModal({
             <>
               <h2
                 className="text-3xl font-bold text-gray-900 mb-2"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Trang quản trị
               </h2>
@@ -118,7 +118,7 @@ export default function LoginModal({
             <>
               <h2
                 className="text-3xl font-bold text-gray-900 mb-2"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Chào mừng trở lại
               </h2>

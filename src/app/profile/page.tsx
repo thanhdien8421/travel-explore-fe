@@ -5,6 +5,7 @@ import VisitHistoryPage from "@/components/visit/visit-history";
 import { useAuth } from "@/contexts/auth-context";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { getRoleLabel } from "@/lib/roles";
 
 export default function ProfilePage() {
   const { isAuthenticated, user } = useAuth();
@@ -34,13 +35,13 @@ export default function ProfilePage() {
             <div className="flex-grow">
               <h1
                 className="text-2xl sm:text-3xl font-bold text-gray-900"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 {user.fullName}
               </h1>
               <p className="text-sm sm:text-base text-gray-600 break-all">{user.email}</p>
               <p className="text-xs sm:text-sm text-gray-500 mt-1">
-                {user.role === "ADMIN" ? "Quản trị viên" : "Người dùng thường"}
+                {getRoleLabel(user.role)}
               </p>
             </div>
           </div>
@@ -55,7 +56,7 @@ export default function ProfilePage() {
             <div className="mb-4 sm:mb-6">
               <h2
                 className="text-xl sm:text-2xl font-bold text-gray-900 mb-1 sm:mb-2"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Lịch sử ghé thăm
               </h2>
@@ -71,7 +72,7 @@ export default function ProfilePage() {
             <div className="mb-4 sm:mb-6">
               <h2
                 className="text-xl sm:text-2xl font-bold text-gray-900"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Thông tin tài khoản
               </h2>
@@ -100,7 +101,7 @@ export default function ProfilePage() {
                   Vai trò
                 </label>
                 <p className="text-gray-900">
-                  {user.role === "ADMIN" ? "Quản trị viên" : "Người dùng thường"}
+                  {getRoleLabel(user.role)}
                 </p>
               </div>
 

@@ -153,7 +153,7 @@ export default function AdminApprovalPage() {
             <div className="mb-6 lg:mb-8">
               <h1 
                 className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-2"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Chờ duyệt
               </h1>

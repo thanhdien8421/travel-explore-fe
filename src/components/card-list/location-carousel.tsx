@@ -25,12 +25,14 @@ export default function LocationCarousel({ locations }: LocationCarouselProps) {
     return itemsPerView.desktop;
   };
 
-  const [itemsVisible, setItemsVisible] = useState(getItemsPerView());
+  // Start with the server-rendered value and measure after mount (no hydration mismatch).
+  const [itemsVisible, setItemsVisible] = useState(itemsPerView.desktop);
 
   useEffect(() => {
     const handleResize = () => {
       setItemsVisible(getItemsPerView());
     };
+    handleResize();
     window.addEventListener("resize", handleResize);
     return () => window.removeEventListener("resize", handleResize);
   }, []);

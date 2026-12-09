@@ -1,8 +1,11 @@
-"use client";
-
+import type { Metadata } from "next";
 import AuthRouteGuard from "@/components/auth-route-guard";
 
-export default function UserLayout({
+export const metadata: Metadata = {
+  title: "Trang cá nhân",
+};
+
+export default function Layout({
   children,
 }: {
   children: React.ReactNode;

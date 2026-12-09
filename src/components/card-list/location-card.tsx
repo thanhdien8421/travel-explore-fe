@@ -27,11 +27,6 @@ export default function LocationCard({ location }: LocationCardProps) {
   // Convert storage path to full CDN URL
   imageUrl = getImageUrl(imageUrl);
 
-  // Debug: Log location data to check if average_rating is present
-  if (location.average_rating !== undefined) {
-    console.log(`Location: ${location.name}, Rating: ${location.average_rating}`);
-  }
-
   return (
     <Link href={`/locations/${location.slug}`} className="group h-full">
       <article className="bg-white rounded-2xl shadow-md overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1 h-full flex flex-col">
@@ -81,7 +76,7 @@ export default function LocationCard({ location }: LocationCardProps) {
           <div className="absolute bottom-2 sm:bottom-4 left-2 sm:left-4 right-2 sm:right-4 flex items-end justify-between">
             <h3
               className="text-white text-sm sm:text-lg md:text-xl font-bold group-hover:text-gray-200 transition-colors duration-300 flex-1 line-clamp-2"
-              style={{ fontFamily: "'Playfair Display', serif" }}
+              style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
             >
               {location.name}
             </h3>

@@ -1,6 +1,6 @@
 import { placesData } from './seed-data';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+import { API_BASE_URL } from './api';
 
 interface PlaceData {
   name: string;
@@ -16,87 +16,88 @@ interface PlaceData {
   isFeatured?: boolean;
 }
 
+/** Ward is required by the API; seed rows carry it inside the address text. */
+const extractWard = (address: string, fallback: string): string => {
+  const match = address.match(/(Phường|Xã|Thị trấn)\s+[^,]+/);
+  return match ? match[0].trim() : fallback;
+};
+
+class DuplicatePlaceError extends Error {}
+
 /**
- * Create a place via the backend API
+ * Create a place via the admin API (published immediately).
  */
-const createPlace = async (placeData: PlaceData) => {
+const createPlace = async (placeData: PlaceData, token: string) => {
   const response = await fetch(`${API_BASE_URL}/api/admin/places`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
     },
     body: JSON.stringify({
       name: placeData.name,
       description: placeData.description,
-      addressText: placeData.addressText,           // camelCase for backend
+      streetAddress: placeData.addressText,
+      ward: extractWard(placeData.addressText, placeData.district),
       district: placeData.district,
-      city: 'TP. Hồ Chí Minh',
+      provinceCity: 'TP. Hồ Chí Minh',
       latitude: placeData.latitude,
       longitude: placeData.longitude,
-      coverImageUrl: placeData.coverImageUrl,       // camelCase for backend (filename only)
-      openingHours: placeData.openingHours,         // camelCase for backend
-      priceInfo: placeData.priceInfo,               // camelCase for backend
-      tipsNotes: placeData.tipsNotes,               // camelCase for backend
-      isFeatured: placeData.isFeatured ?? false,    // camelCase for backend
+      coverImageUrl: placeData.coverImageUrl,
+      openingHours: placeData.openingHours,
+      priceInfo: placeData.priceInfo,
+      tipsNotes: placeData.tipsNotes,
+      isFeatured: placeData.isFeatured ?? false,
     }),
   });
-  
-  if (!response.ok) {
-    const error = await response.text();
-    throw new Error(`Failed to create place: ${error}`);
+
+  if (response.status === 409) {
+    throw new DuplicatePlaceError('đã tồn tại');
   }
-  
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw new Error(error.message || error.error || `HTTP ${response.status}`);
+  }
+
   return await response.json();
 };
 
+export interface BulkUploadSummary {
+  created: number;
+  skipped: number;
+  failed: number;
+}
+
 /**
- * Bulk upload all places from seed data
- * Note: Images must be manually uploaded to Supabase Storage first
- * Image filenames should match the coverImageUrl in seed data (slug.jpg)
+ * Create every place from the seed data, reporting progress through `onLog`.
+ * Images must already be in Supabase Storage with the seed filenames.
+ * Places that already exist (same name) are skipped.
  */
-export const bulkUploadPlaces = async () => {
-  console.log('🌱 Starting bulk upload...\n');
-  console.log('📝 Note: Make sure images are already uploaded to Supabase Storage!\n');
-  console.log(`📍 Processing ${placesData.length} places...\n`);
-  
-  let successCount = 0;
-  let failedCount = 0;
-  const failedPlaces: string[] = [];
-  
+export const bulkUploadPlaces = async (
+  token: string,
+  onLog: (line: string) => void = () => {},
+): Promise<BulkUploadSummary> => {
+  const summary: BulkUploadSummary = { created: 0, skipped: 0, failed: 0 };
+  onLog(`Bắt đầu tải lên ${placesData.length} địa điểm...`);
+
   for (let i = 0; i < placesData.length; i++) {
     const placeData = placesData[i];
     const progress = `[${i + 1}/${placesData.length}]`;
-    
-    console.log(`${progress} Creating: ${placeData.name}`);
-    console.log(`  📷 Image: ${placeData.coverImageUrl || 'No image'}`);
-    
     try {
-      // Create place via backend API
-      // Images are already uploaded manually to Supabase Storage
-      console.log(`  💾 Creating place in database...`);
-      await createPlace(placeData);
-      console.log(`  ✅ Place created successfully\n`);
-      
-      successCount++;
+      await createPlace(placeData, token);
+      summary.created++;
+      onLog(`${progress} ✅ ${placeData.name}`);
     } catch (error) {
-      console.error(`  ❌ Error:`, error);
-      failedCount++;
-      failedPlaces.push(placeData.name);
-      console.log(''); // Empty line for readability
+      if (error instanceof DuplicatePlaceError) {
+        summary.skipped++;
+        onLog(`${progress} ⏭️ ${placeData.name} (đã tồn tại)`);
+      } else {
+        summary.failed++;
+        onLog(`${progress} ❌ ${placeData.name}: ${error instanceof Error ? error.message : String(error)}`);
+      }
     }
   }
-  
-  console.log('✅ Bulk upload completed!\n');
-  console.log('📊 Summary:');
-  console.log(`   • Successful: ${successCount}`);
-  console.log(`   • Failed: ${failedCount}`);
-  if (failedPlaces.length > 0) {
-    console.log(`   • Failed places:`, failedPlaces);
-  }
-};
 
-// Export for use in browser console
-if (typeof window !== 'undefined') {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (window as any).bulkUploadPlaces = bulkUploadPlaces;
-}
+  onLog(`Hoàn tất: ${summary.created} tạo mới, ${summary.skipped} bỏ qua, ${summary.failed} lỗi.`);
+  return summary;
+};

@@ -21,6 +21,12 @@ export default function PlanDetailPage() {
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [isFullscreenMap, setIsFullscreenMap] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const showActionError = (message: string) => {
+    setActionError(message);
+    setTimeout(() => setActionError(null), 3500);
+  };
 
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -38,19 +44,6 @@ export default function PlanDetailPage() {
         return;
       }
       const data = await apiService.getTravelPlanDetail(planId, token);
-      console.log("=== Plan Detail Fetched ===");
-      console.log("Plan data:", data);
-      if (data) {
-        console.log("Plan items:", data.items);
-        data.items.forEach((item, idx) => {
-          console.log(`Item ${idx}:`, {
-            id: item.place.id,
-            name: item.place.name,
-            latitude: item.place.latitude,
-            longitude: item.place.longitude,
-          });
-        });
-      }
       if (!data) {
         setError("Không tìm thấy kế hoạch");
         return;
@@ -83,6 +76,7 @@ export default function PlanDetailPage() {
       }
     } catch (err) {
       console.error("Lỗi khi xóa địa điểm:", err);
+      showActionError("Không thể xóa địa điểm khỏi kế hoạch. Vui lòng thử lại.");
     } finally {
       setIsDeleting(null);
     }
@@ -97,6 +91,7 @@ export default function PlanDetailPage() {
       router.push("/user/plans");
     } catch (err) {
       console.error("Lỗi khi xóa kế hoạch:", err);
+      showActionError("Không thể xóa kế hoạch. Vui lòng thử lại.");
     }
   };
 
@@ -292,7 +287,7 @@ export default function PlanDetailPage() {
                   <div>
                     <h1
                       className="text-xl sm:text-2xl font-bold text-gray-900 leading-tight"
-                      style={{ fontFamily: "'Playfair Display', serif" }}
+                      style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                     >
                       {plan.name}
                     </h1>
@@ -444,6 +439,12 @@ export default function PlanDetailPage() {
               </div>
             </main>
           </div>
+        </div>
+      )}
+
+      {actionError && (
+        <div role="alert" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-[2000] bg-red-600 text-white text-sm px-4 py-2 rounded-lg shadow-lg">
+          {actionError}
         </div>
       )}
     </>

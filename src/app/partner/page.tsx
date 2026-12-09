@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
 import NavBar from "@/components/nav-bar";
+import Footer from "@/components/footer";
 import { apiService } from "@/lib/api";
 
 export default function PartnerPage() {
@@ -60,7 +60,7 @@ export default function PartnerPage() {
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h1
             className="text-4xl md:text-5xl font-bold text-gray-900 mb-6"
-            style={{ fontFamily: "'Playfair Display', serif" }}
+            style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
           >
             Hợp tác cùng Travel Explore
           </h1>
@@ -95,7 +95,7 @@ export default function PartnerPage() {
         <div className="max-w-6xl mx-auto">
           <h2
             className="text-2xl sm:text-3xl md:text-4xl font-bold text-center text-gray-900 mb-8 sm:mb-12"
-            style={{ fontFamily: "'Playfair Display', serif" }}
+            style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
           >
             Tại sao chọn Travel Explore?
           </h2>
@@ -161,7 +161,7 @@ export default function PartnerPage() {
           <div className="text-center mb-6 sm:mb-8">
             <h2
               className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2"
-              style={{ fontFamily: "'Playfair Display', serif" }}
+              style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
             >
               Đăng ký tư vấn miễn phí
             </h2>
@@ -267,47 +267,7 @@ export default function PartnerPage() {
           </div>
         </div>
       </section>
-
-      {/* Footer */}
-      <footer className="bg-gray-900 text-white">
-        <div className="max-w-7xl mx-auto px-4 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div className="col-span-1 md:col-span-2">
-              <div className="flex-shrink-0">
-                <Link href="/" className="flex items-center">
-                  <img src="/logo.png" alt="Travel Explore Logo" className="h-16 w-auto mr-3 mb-2 rounded-2xl" />
-                </Link>
-              </div>
-              <p className="text-gray-400 mb-4 max-w-md text-sm">
-                Khám phá những điểm đến mới mẻ và những trải nghiệm độc đáo <br /> tại Việt Nam cùng chúng tôi.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold mb-4">Liên kết</h3>
-              <ul className="space-y-2">
-                <li><Link href="/" className="text-gray-400 hover:text-white transition-colors">Trang chủ</Link></li>
-                <li><Link href="/locations" className="text-gray-400 hover:text-white transition-colors">Địa điểm</Link></li>
-                <li><Link href="/partner" className="text-gray-400 hover:text-white transition-colors">Trở thành đối tác</Link></li>
-                {/* <li><Link href="/locations/add" className="text-gray-400 hover:text-white transition-colors">Thêm địa điểm</Link></li>
-                <li><Link href="/admin" className="text-gray-400 hover:text-white transition-colors">Quản lý</Link></li> */}
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="text-lg font-semibold mb-4">Liên hệ</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li>Email: contact@travelexplore.vn</li>
-                <li>Phone: +84 123 456 789</li>
-                <li>Địa chỉ: TP. Hồ Chí Minh, Việt Nam</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-            <p>&copy; 2025 Travel Explore. All right reserved.</p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

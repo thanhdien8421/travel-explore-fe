@@ -14,7 +14,7 @@ export default function NotFoundPage() {
           <div className="space-y-3">
             <h1
               className="text-9xl md:text-10xl font-bold text-gray-900"
-              style={{ fontFamily: "'Playfair Display', serif" }}
+              style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
             >
               404
             </h1>
@@ -25,7 +25,7 @@ export default function NotFoundPage() {
           <div className="space-y-4">
             <h2
               className="text-3xl md:text-4xl font-bold text-gray-900"
-              style={{ fontFamily: "'Playfair Display', serif" }}
+              style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
             >
               Trang không tìm thấy
             </h2>
@@ -69,9 +69,9 @@ export default function NotFoundPage() {
           <div className="pt-8 border-t border-gray-200">
             <p className="text-sm text-gray-500">
               Cần giúp đỡ?{" "}
-              <Link href="/" className="text-blue-600 font-medium hover:text-blue-700 transition-colors">
+              <a href="mailto:contact@travelexplore.vn" className="text-blue-600 font-medium hover:text-blue-700 transition-colors">
                 Liên hệ chúng tôi
-              </Link>
+              </a>
             </p>
           </div>
         </div>

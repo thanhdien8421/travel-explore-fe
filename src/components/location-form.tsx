@@ -3,9 +3,9 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import LocationPicker from "@/components/location-picker";
 import MultiImageUpload from "@/components/multi-image-upload";
-import { apiService, CreatePlaceDto, Category, PlaceDetail } from "@/lib/api";
-import { getSupabaseClient } from "@/lib/supabase";
+import { apiService, API_BASE_URL, CreatePlaceDto, Category, PlaceDetail } from "@/lib/api";
 import { MdLightbulb } from "react-icons/md";
+import { compressImage } from "@/lib/image-compress";
 
 interface PlaceFormData {
   name: string;
@@ -55,6 +55,8 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [imageWarning, setImageWarning] = useState(false);
+  const [publishedDirectly, setPublishedDirectly] = useState(false);
   const [showCoordWarning, setShowCoordWarning] = useState(false);
   const [categories, setCategories] = useState<Category[]>([]);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
@@ -174,7 +176,7 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
     }
 
     try {
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const API_URL = API_BASE_URL;
 
       for (const imageId of imageIds) {
         const deleteResponse = await fetch(`${API_URL}/api/upload/image/${imageId}`, {
@@ -190,8 +192,6 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
           console.error(`Backend error deleting image ${imageId}:`, errorData);
           throw new Error(`Không thể xóa ảnh: ${deleteResponse.status}`);
         }
-
-        console.log(`✅ Image ${imageId} deleted successfully`);
       }
     } catch (err) {
       console.error("Error deleting images:", err);
@@ -205,7 +205,7 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
     }
 
     try {
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const API_URL = API_BASE_URL;
 
       // Filter out deleted images
       const activeImages = existingImages.filter(img => !deletedImageIds.includes(img.id));
@@ -220,8 +220,6 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
       if (!coverImage) {
         return; // No cover image to set
       }
-
-      console.log("📷 Updating cover image to:", coverImage.id);
 
       // Only update the cover image (backend will handle unsetting other covers)
       const updateResponse = await fetch(`${API_URL}/api/upload/image/${coverImage.id}`, {
@@ -240,8 +238,6 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
         console.error(`Backend error updating image ${coverImage.id}:`, errorData);
         throw new Error(`Không thể cập nhật ảnh: ${updateResponse.status}`);
       }
-
-      console.log(`✅ Cover image updated successfully: ${coverImage.id}`);
     } catch (err) {
       console.error("Error updating cover images:", err);
       throw err;
@@ -254,12 +250,13 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
     }
 
     try {
-      const supabase = getSupabaseClient();
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const API_URL = API_BASE_URL;
 
       for (let i = 0; i < uploadedImages.newImages.length; i++) {
         const image = uploadedImages.newImages[i];
-        const fileExt = image.file.name.split('.').pop();
+        // Large photos are shrunk to <=1920px JPEG first (much faster pages later).
+        const file = await compressImage(image.file);
+        const fileExt = file.name.split('.').pop();
         // Simple filename without path
         const simpleFileName = `${Date.now()}-${i}-${Math.random().toString(36).substring(7)}.${fileExt}`;
 
@@ -284,22 +281,28 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
           throw new Error(`Không thể lấy signed URL: ${signedUrlResponse.status}`);
         }
 
-        const { signedUrl } = await signedUrlResponse.json();
+        const { signedUrl, imageId } = await signedUrlResponse.json();
 
         // Step 2: Upload file to Supabase using signed URL
         const uploadResponse = await fetch(signedUrl, {
           method: 'PUT',
-          body: image.file,
+          body: file,
           headers: {
-            'Content-Type': image.file.type,
+            'Content-Type': file.type,
           },
-        });
+        }).catch(() => null);
 
-        if (!uploadResponse.ok) {
-          throw new Error(`Upload failed with status ${uploadResponse.status}`);
+        if (!uploadResponse?.ok) {
+          // The backend already saved the image row: remove it, or the place
+          // would show a broken image forever.
+          if (imageId) {
+            await fetch(`${API_URL}/api/upload/image/${imageId}`, {
+              method: 'DELETE',
+              headers: { 'Authorization': `Bearer ${token}` },
+            }).catch(() => undefined);
+          }
+          throw new Error(`Upload failed with status ${uploadResponse?.status ?? 'network error'}`);
         }
-
-        console.log(`✅ Image ${i + 1} uploaded successfully: ${simpleFileName}`);
       }
     } catch (err) {
       console.error("Error uploading images:", err);
@@ -311,6 +314,7 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
     e.preventDefault();
     setIsSubmitting(true);
     setError(null);
+    setImageWarning(false);
 
     if (formData.latitude === null || formData.longitude === null) {
       setShowCoordWarning(true);
@@ -358,7 +362,7 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
       }
 
       let createdPlace: PlaceDetail;
-      const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+      const API_URL = API_BASE_URL;
 
       if (isEditing && initialData?.id) {
         // Update place (admin path)
@@ -375,21 +379,24 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
         });
 
         if (!submitResponse.ok) {
-          const errorData = await submitResponse.json();
+          const errorData = await submitResponse.json().catch(() => ({}));
           throw new Error(errorData.message || 'Lỗi khi gửi địa điểm');
         }
 
         const responseData = await submitResponse.json();
         createdPlace = responseData.place;
+        setPublishedDirectly(responseData.place?.status === "APPROVED");
       }
+
+      let imageProblem = false;
 
       // Handle image operations (delete then upload then update cover)
       if (uploadedImages.deletedImageIds && uploadedImages.deletedImageIds.length > 0) {
         try {
           await deleteImages(uploadedImages.deletedImageIds, token);
         } catch (deleteErr) {
-          console.error("Image delete error:", deleteErr);
-          console.warn("Warning: Some images failed to delete, but place was updated successfully");
+          console.error("Image operation failed:", deleteErr);
+          imageProblem = true;
         }
       }
 
@@ -397,8 +404,8 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
         try {
           await uploadPlaceImages(createdPlace.id, token);
         } catch (uploadErr) {
-          console.error("Image upload error:", uploadErr);
-          console.warn("Warning: Some images failed to upload, but place was saved successfully");
+          console.error("Image operation failed:", uploadErr);
+          imageProblem = true;
         }
       }
 
@@ -407,21 +414,23 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
         try {
           await updateCoverImages(initialData.id, uploadedImages.existingImages, uploadedImages.deletedImageIds || [], token);
         } catch (updateErr) {
-          console.error("Cover image update error:", updateErr);
-          console.warn("Warning: Some cover flags failed to update, but place was saved successfully");
+          console.error("Image operation failed:", updateErr);
+          imageProblem = true;
         }
       }
 
+      setImageWarning(imageProblem);
       setSuccess(true);
       setTimeout(() => {
         setSuccess(false);
         if (onSuccess) {
           onSuccess(createdPlace.slug);
         }
-      }, 2000);
+      }, imageProblem ? 3500 : 2000);
     } catch (err) {
-      setError("Không thể lưu địa điểm. Vui lòng thử lại sau.");
-      console.error("Lỗi:", err);
+      const message = err instanceof Error && err.message ? err.message : "";
+      setError(`Không thể lưu địa điểm. ${message || "Vui lòng thử lại sau."}`);
+      console.error("Failed to save place:", err);
     } finally {
       setIsSubmitting(false);
     }
@@ -446,9 +455,18 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
               </>
             ) : (
               <>
-                <p className="text-gray-600 mb-2">Địa điểm của bạn đã được gửi thành công!</p>
-                <p className="text-sm text-gray-500">Đang chờ duyệt từ đội ngũ của chúng tôi...</p>
+                <p className="text-gray-600 mb-2">
+                  {publishedDirectly ? "Địa điểm đã được tạo và hiển thị công khai." : "Địa điểm của bạn đã được gửi thành công!"}
+                </p>
+                {!publishedDirectly && (
+                  <p className="text-sm text-gray-500">Đang chờ duyệt từ đội ngũ của chúng tôi...</p>
+                )}
               </>
+            )}
+            {imageWarning && (
+              <p className="mt-3 text-sm text-amber-700 bg-amber-50 rounded-lg p-2">
+                Một số ảnh chưa được xử lý. Bạn có thể chỉnh sửa địa điểm để thử lại.
+              </p>
             )}
             <div className="mt-6">
               <div className="relative mx-auto w-8 h-8">

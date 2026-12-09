@@ -80,7 +80,6 @@ export default function AdminPage() {
 
   // Fetch data function
   const fetchData = async () => {
-    console.log('🔄 fetchData called');
     try {
       setTableLoading(true);
       setError(null);
@@ -95,8 +94,6 @@ export default function AdminPage() {
         limit: itemsPerPage
       }, token || "");
       
-      console.log('📊 Admin places response:', result);
-      console.log('First location:', result.data[0]);
       
       setResponse(result);
       
@@ -281,7 +278,7 @@ export default function AdminPage() {
                 <div>
                   <h1 
                     className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-2"
-                    style={{ fontFamily: "'Playfair Display', serif" }}
+                    style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                   >
                     Xin chào, {user?.fullName? user.fullName.split(" ").at(-1) : "Quản trị viên"}!
                   </h1>
@@ -364,7 +361,7 @@ export default function AdminPage() {
               <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex-shrink-0">
                 <h2 
                   className="text-xl font-bold text-gray-900 mb-4"
-                  style={{ fontFamily: "'Playfair Display', serif" }}
+                  style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                 >
                   Danh sách địa điểm
                 </h2>
@@ -737,7 +734,7 @@ export default function AdminPage() {
               {/* Header */}
               <h3 
                 className="text-2xl font-bold text-gray-900 mb-3 text-center"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Xác nhận xóa
               </h3>
@@ -785,7 +782,7 @@ export default function AdminPage() {
               {/* Header */}
               <h3 
                 className="text-2xl font-bold text-gray-900 mb-3 text-center"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Xóa vĩnh viễn
               </h3>

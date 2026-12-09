@@ -229,7 +229,7 @@ export default function AdminUsersPage() {
               <div>
                 <h1 
                   className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-900 mb-2"
-                  style={{ fontFamily: "'Playfair Display', serif" }}
+                  style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                 >
                   Quản lý người dùng
                 </h1>
@@ -478,7 +478,7 @@ export default function AdminUsersPage() {
               <div>
                 <h2 
                   className="text-2xl font-bold text-gray-900 mb-1"
-                  style={{ fontFamily: "'Playfair Display', serif" }}
+                  style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                 >
                   Tạo tài khoản mới
                 </h2>
@@ -592,7 +592,7 @@ export default function AdminUsersPage() {
               <div>
                 <h2 
                   className="text-2xl font-bold text-gray-900 mb-1"
-                  style={{ fontFamily: "'Playfair Display', serif" }}
+                  style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                 >
                   Thay đổi vai trò
                 </h2>
@@ -683,7 +683,7 @@ export default function AdminUsersPage() {
               <div>
                 <h2 
                   className="text-2xl font-bold text-gray-900 mb-1"
-                  style={{ fontFamily: "'Playfair Display', serif" }}
+                  style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                 >
                   Xóa người dùng
                 </h2>

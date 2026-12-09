@@ -3,7 +3,7 @@
  * Handles all HTTP requests to the backend API
  */
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
 // Category interface
 export interface Category {
@@ -427,9 +427,8 @@ class ApiService {
   // Handle token expiration - logout and redirect to home
   private handleTokenExpired() {
     if (typeof window !== "undefined") {
-      console.log("Token expired - logging out and redirecting to home");
       localStorage.removeItem("auth_token");
-      localStorage.removeItem("user");
+      localStorage.removeItem("auth_user");
       window.location.href = "/";
     }
   }
@@ -441,38 +440,27 @@ class ApiService {
         ...(options?.headers as Record<string, string>),
       };
 
-      // Debug: Log Authorization header
-      if (finalHeaders["Authorization"]) {
-        console.log("Authorization header present:", finalHeaders["Authorization"].substring(0, 20) + "...");
-      }
-
       const response = await fetch(url, {
         ...options,
         headers: finalHeaders,
       });
 
       if (!response.ok) {
-        const error = await response.json();
-        const errorMsg = error.message || error.error || `HTTP ${response.status}: ${response.statusText}`;
-        
-        // Handle 401 Unauthorized - token expired or invalid
-        if (response.status === 401) {
-          console.error("401 Unauthorized - Token expired or invalid");
+        // Error bodies are JSON from our API, but a gateway error may be HTML.
+        const error = await response.json().catch(() => ({}));
+        const errorMsg =
+          error.message ||
+          error.error ||
+          error.errors?.[0]?.msg ||
+          `Lỗi máy chủ (${response.status}). Vui lòng thử lại.`;
+
+        // 401 on an authenticated request = token expired or invalid.
+        // (403 means "not allowed", which must not log the user out.)
+        if (response.status === 401 && finalHeaders["Authorization"]) {
           this.handleTokenExpired();
           throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
         }
-        
-        // Handle 403 Forbidden with Authorization header - likely token issue
-        if (response.status === 403 && finalHeaders["Authorization"]) {
-          console.error("403 Forbidden - Token issue:", {
-            status: response.status,
-            message: errorMsg,
-            url: url,
-          });
-          this.handleTokenExpired();
-          throw new Error("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
-        }
-        
+
         throw new Error(errorMsg);
       }
 
@@ -1324,6 +1312,31 @@ class ApiService {
   }
 
   // Change password
+  // Current user's own counters (visits, reviews, plans, bookings)
+  /** Address -> coordinates, through the API (browsers on some VN networks cannot reach Nominatim). */
+  async geocodeSearch(query: string, token: string): Promise<Array<{ lat: number; lon: number; displayName: string }>> {
+    const response = await this.fetchWithError(
+      `${this.baseUrl}/api/geocode/search?q=${encodeURIComponent(query)}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    ) as { data: Array<{ lat: number; lon: number; displayName: string }> };
+    return response.data;
+  }
+
+  /** Coordinates -> address, through the API. */
+  async geocodeReverse(lat: number, lon: number, token: string): Promise<string | null> {
+    const response = await this.fetchWithError(
+      `${this.baseUrl}/api/geocode/reverse?lat=${lat}&lon=${lon}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    ) as { displayName: string | null };
+    return response.displayName;
+  }
+
+  async getMyStats(token: string): Promise<{ totalVisits: number; totalReviews: number; totalPlans: number; totalBookings: number }> {
+    return this.fetchWithError(`${this.baseUrl}/api/users/stats`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  }
+
   async changePassword(data: { currentPassword: string; newPassword: string }, token: string): Promise<{ message: string }> {
     return this.fetchWithError(`${this.baseUrl}/api/users/change-password`, {
       method: "PUT",

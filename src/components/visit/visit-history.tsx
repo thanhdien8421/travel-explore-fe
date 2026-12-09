@@ -6,6 +6,7 @@ import Link from "next/link";
 import { apiService, VisitHistory } from "@/lib/api";
 import { useAuth } from "@/contexts/auth-context";
 import { getImageUrl } from "@/lib/image-utils";
+import { openLoginModal } from "@/lib/auth-events";
 
 interface VisitHistoryPageProps {
   isModal?: boolean;
@@ -69,12 +70,13 @@ export default function VisitHistoryPage({ isModal = false }: VisitHistoryPagePr
           />
         </svg>
         <p className="text-gray-600 mb-4">Vui lòng đăng nhập để xem lịch sử ghé thăm</p>
-        <Link
-          href="/auth/login"
+        <button
+          type="button"
+          onClick={openLoginModal}
           className="inline-block px-6 py-2 bg-gradient-to-r from-blue-600 to-blue-700 text-white font-semibold rounded-lg hover:from-blue-700 hover:to-blue-800 transition-all"
         >
           Đăng nhập
-        </Link>
+        </button>
       </div>
     );
   }

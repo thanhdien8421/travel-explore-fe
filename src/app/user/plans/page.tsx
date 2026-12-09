@@ -108,7 +108,7 @@ export default function UserPlansPage() {
             <div>
               <h1 
                 className="text-xl sm:text-2xl font-bold text-gray-900"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Kế hoạch du lịch
               </h1>
