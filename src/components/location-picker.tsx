@@ -22,6 +22,7 @@ export default function LocationPicker({
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [isSearching, setIsSearching] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   // Default coordinates (Ho Chi Minh City center)
   const defaultLat = 10.7756;
@@ -147,6 +148,7 @@ export default function LocationPicker({
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
+          setNotice(null);
           const lat = position.coords.latitude;
           const lng = position.coords.longitude;
 
@@ -156,16 +158,21 @@ export default function LocationPicker({
         },
         (error) => {
           console.error("Error getting current location:", error);
-          alert("Không thể lấy vị trí hiện tại. Vui lòng cho phép truy cập vị trí.");
+          setNotice("Không thể lấy vị trí hiện tại. Vui lòng cho phép truy cập vị trí.");
         }
       );
     } else {
-      alert("Trình duyệt không hỗ trợ định vị.");
+      setNotice("Trình duyệt không hỗ trợ định vị.");
     }
   };
 
   return (
     <div className="space-y-4">
+      {notice && (
+        <p role="alert" className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          {notice}
+        </p>
+      )}
       {/* Search and Controls - OpenStreetMap Style */}
       <div className="space-y-3">
         {/* Search Box */}

@@ -91,7 +91,7 @@ export default function UserVisitsPage() {
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6 lg:mb-8">
             <div>
-              <h1 className="text-xl sm:text-2xl font-bold text-gray-900" style={{ fontFamily: "'Playfair Display', serif" }}>Lịch sử điểm đến</h1>
+              <h1 className="text-xl sm:text-2xl font-bold text-gray-900" style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}>Lịch sử điểm đến</h1>
               <p className="text-sm sm:text-base text-gray-600 mt-1">
                 Những địa điểm bạn đã ghé thăm ({visits.length > 0 ? visits.length : "--"} địa điểm)
               </p>

@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { generateMapUrls } from "@/lib/geo-utils";
 import { getImageUrl } from "@/lib/image-utils";
 import { hasRating, formatRating } from "@/lib/rating-utils";
+import { openLoginModal } from "@/lib/auth-events";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -35,11 +36,35 @@ export default function LocationDetail({ params }: Props) {
   const [isAddToPlanOpen, setIsAddToPlanOpen] = useState(false);
   const [isMarkingVisit, setIsMarkingVisit] = useState(false);
   const [isNotFound, setIsNotFound] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const handleShare = async () => {
+    const url = window.location.href;
+    const title = location?.name || "Travel Explore";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setToastMessage("Đã sao chép liên kết");
+    } catch (err) {
+      // User closing the native share sheet is not an error.
+      if (err instanceof Error && err.name === "AbortError") return;
+      setToastMessage("Không thể chia sẻ. Hãy sao chép địa chỉ trên trình duyệt.");
+    }
+    setTimeout(() => setToastMessage(null), 2500);
+  };
 
   // Fetch location data
   useEffect(() => {
     fetchLocation();
   }, [resolvedParams.id]);
+
+  // Client page: set the tab title once the place is known.
+  useEffect(() => {
+    if (location?.name) document.title = `${location.name.trim()} | Travel Explore`;
+  }, [location?.name]);
 
   // Fetch reviews when reviews section comes into view or after location loads
   useEffect(() => {
@@ -53,14 +78,10 @@ export default function LocationDetail({ params }: Props) {
       setLoading(true);
       setError(null);
       const place = await apiService.getPlaceBySlug(resolvedParams.id, token || undefined);
-      console.log("Place detail fetched:", place);
-      console.log("Is authenticated:", isAuthenticated);
-      console.log("Place visited status:", place.visited);
       setLocation(place);
     } catch (err: unknown) {
       if (err instanceof Error && (err.message?.includes('not found') || err.message?.includes('Place not found'))) {
         // Show not-found UI for invalid slug
-        console.log(`Place not found: ${resolvedParams.id}`);
         setIsNotFound(true);
       } else {
         setError("Không thể tải thông tin địa điểm. Vui lòng thử lại sau.");
@@ -80,7 +101,8 @@ export default function LocationDetail({ params }: Props) {
       setReviews(fetchedReviews);
     } catch (err) {
       console.error("Error fetching reviews:", err);
-      // Don't show error, just skip reviews
+      setToastMessage("Không thể tải đánh giá. Vui lòng tải lại trang.");
+      setTimeout(() => setToastMessage(null), 3000);
     } finally {
       setReviewsLoading(false);
     }
@@ -102,6 +124,8 @@ export default function LocationDetail({ params }: Props) {
       }
     } catch (err) {
       console.error("Error toggling visit status:", err);
+      setToastMessage(err instanceof Error ? err.message : "Không thể cập nhật trạng thái ghé thăm");
+      setTimeout(() => setToastMessage(null), 3000);
     } finally {
       setIsMarkingVisit(false);
     }
@@ -184,7 +208,7 @@ export default function LocationDetail({ params }: Props) {
           <div className="max-w-7xl mx-auto">
             <h1 
               className="text-4xl md:text-6xl font-bold mb-4 drop-shadow-lg"
-              style={{ fontFamily: "'Playfair Display', serif" }}
+              style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
             >
               {location.name}
             </h1>
@@ -256,7 +280,10 @@ export default function LocationDetail({ params }: Props) {
               )}
 
               <button 
+                type="button"
+                onClick={handleShare}
                 title="Chia sẻ"
+                aria-label="Chia sẻ"
                 className="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition-colors">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
@@ -288,7 +315,7 @@ export default function LocationDetail({ params }: Props) {
             <section className="bg-white rounded-lg shadow-sm p-6">
               <h2 
                 className="text-2xl font-bold text-gray-900 mb-4"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Giới thiệu
               </h2>
@@ -309,7 +336,7 @@ export default function LocationDetail({ params }: Props) {
                   <div>
                     <h2 
                       className="text-2xl font-bold text-gray-900"
-                      style={{ fontFamily: "'Playfair Display', serif" }}
+                      style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                     >
                       Đánh giá chung
                     </h2>
@@ -330,7 +357,7 @@ export default function LocationDetail({ params }: Props) {
             <section className="bg-white rounded-lg shadow-sm p-6">
               <h2 
                 className="text-2xl font-bold text-gray-900 mb-4"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Thư viện ảnh
               </h2>
@@ -374,7 +401,7 @@ export default function LocationDetail({ params }: Props) {
             <section className="bg-white rounded-lg shadow-sm p-6">
               <h2 
                 className="text-2xl font-bold text-gray-900 mb-4"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Vị trí trên bản đồ
               </h2>
@@ -458,7 +485,7 @@ export default function LocationDetail({ params }: Props) {
                 <div className="flex items-center gap-4">
                   <h2 
                     className="text-2xl font-bold text-gray-900"
-                    style={{ fontFamily: "'Playfair Display', serif" }}
+                    style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                   >
                     Đánh giá
                   </h2>
@@ -533,7 +560,7 @@ export default function LocationDetail({ params }: Props) {
               {!isAuthenticated && (
                 <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-center">
                   <p className="text-blue-800 text-sm">
-                    Vui lòng <Link href="/" onClick={() => {}} className="font-semibold hover:underline">đăng nhập</Link> để viết đánh giá
+                    Vui lòng <button type="button" onClick={openLoginModal} className="font-semibold hover:underline">đăng nhập</button> để viết đánh giá
                   </p>
                 </div>
               )}
@@ -580,7 +607,7 @@ export default function LocationDetail({ params }: Props) {
             <div className="bg-white rounded-lg shadow-sm p-6 top-24">
               <h3 
                 className="text-xl font-bold text-gray-900 mb-4"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Thông tin chi tiết
               </h3>
@@ -696,22 +723,16 @@ export default function LocationDetail({ params }: Props) {
               </ul>
             </div>
 
-            {/* Nearby Places (Placeholder) */}
-            <div className="bg-white rounded-lg shadow-sm p-6">
-              <h3 
-                className="text-lg font-bold text-gray-900 mb-4"
-                style={{ fontFamily: "'Playfair Display', serif" }}
-              >
-                Địa điểm gần đây
-              </h3>
-              <p className="text-sm text-gray-500 text-center py-6">
-                Danh sách địa điểm gần đây sẽ được hiển thị ở đây
-              </p>
-            </div>
 
           </div>
         </div>
       </div>
+
+      {toastMessage && (
+        <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-gray-900 text-white text-sm px-4 py-2 rounded-lg shadow-lg">
+          {toastMessage}
+        </div>
+      )}
     </div>
   );
 }

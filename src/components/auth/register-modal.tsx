@@ -98,7 +98,7 @@ export default function RegisterModal({
           <div className="mb-8">
             <h2
               className="text-3xl font-bold text-gray-900 mb-2"
-              style={{ fontFamily: "'Playfair Display', serif" }}
+              style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
             >
               Tạo tài khoản
             </h2>

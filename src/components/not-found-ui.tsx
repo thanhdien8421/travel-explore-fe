@@ -24,7 +24,7 @@ export default function NotFoundUI({
           <div className="space-y-3">
             <h1
               className="text-9xl md:text-10xl font-bold text-gray-900"
-              style={{ fontFamily: "'Playfair Display', serif" }}
+              style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
             >
               404
             </h1>
@@ -35,7 +35,7 @@ export default function NotFoundUI({
           <div className="space-y-4">
             <h2
               className="text-3xl md:text-4xl font-bold text-gray-900"
-              style={{ fontFamily: "'Playfair Display', serif" }}
+              style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
             >
               {title}
             </h2>

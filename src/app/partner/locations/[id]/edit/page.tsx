@@ -105,7 +105,7 @@ export default function PartnerEditLocationPage() {
           </div>
           <h1
             className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2"
-            style={{ fontFamily: "'Playfair Display', serif" }}
+            style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
           >
             Chỉnh sửa địa điểm
           </h1>

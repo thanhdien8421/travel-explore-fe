@@ -19,7 +19,8 @@ const nextConfig: NextConfig = {
     root: __dirname,
   },
   compiler: {
-    removeConsole: process.env.NODE_ENV === 'production',
+    // Strip debug logging in production but keep real errors visible.
+    removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error'] } : false,
   },
 };
 

@@ -94,7 +94,7 @@ export default function ReviewModal({
         <div className="mb-6">
           <h2
             className="text-2xl font-bold text-gray-900 mb-2"
-            style={{ fontFamily: "'Playfair Display', serif" }}
+            style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
           >
             Đánh giá {placeName}
           </h2>

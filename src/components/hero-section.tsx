@@ -3,39 +3,21 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { apiService, PlaceSummary } from "@/lib/api";
+import type { PlaceSummary } from "@/lib/api";
 import { getImageUrl } from "@/lib/image-utils";
 import { getCategoryColorClass, CategoryColorClass } from "@/lib/category-colors";
 import { formatRating } from "@/lib/rating-utils";
 
-export default function HeroSection() {
-    const [featuredPlaces, setFeaturedPlaces] = useState<PlaceSummary[]>([]);
+interface HeroSectionProps {
+    places: PlaceSummary[];
+    loading: boolean;
+    error: string | null;
+}
+
+/** Rotating hero; data comes from the home page so featured places load once. */
+export default function HeroSection({ places, loading, error }: HeroSectionProps) {
+    const featuredPlaces = places.slice(0, 6);
     const [currentPlaceIndex, setCurrentPlaceIndex] = useState(0);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState<string | null>(null);
-
-    useEffect(() => {
-        fetchFeaturedPlaces();
-    }, []);
-
-    const fetchFeaturedPlaces = async () => {
-        try {
-            setLoading(true);
-            setError(null);
-            const places = await apiService.getFeaturedPlaces(6); // Get 6 featured places
-            console.log("Hero - Featured places:", places);
-            if (places.length > 0) {
-              console.log("Hero - First place data:", places[0]);
-              console.log("Hero - First place average_rating:", places[0].average_rating);
-            }
-            setFeaturedPlaces(places);
-        } catch (err) {
-            setError("Không thể tải địa điểm nổi bật");
-            console.error("Error fetching featured places:", err);
-        } finally {
-            setLoading(false);
-        }
-    };
 
     useEffect(() => {
         if (featuredPlaces.length > 0) {
@@ -55,7 +37,7 @@ export default function HeroSection() {
                     <div className="flex flex-col justify-center px-6 md:px-16 py-16">
                         <h1
                             className="text-5xl md:text-6xl font-bold mb-6 leading-tight text-gray-900"
-                            style={{ fontFamily: "'Playfair Display', serif" }}
+                            style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                         >
                             Khám phá những<br />
                             <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-800 to-red-900">
@@ -94,7 +76,7 @@ export default function HeroSection() {
                     <div className="flex flex-col justify-center px-6 md:px-16 py-16">
                         <h1
                             className="text-5xl md:text-6xl font-bold mb-6 leading-tight text-gray-900"
-                            style={{ fontFamily: "'Playfair Display', serif" }}
+                            style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                         >
                             Khám phá những<br />
                             <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-800 to-red-900">
@@ -130,7 +112,7 @@ export default function HeroSection() {
                 <div className="flex flex-col justify-center px-4 sm:px-6 md:px-16 py-8 sm:py-16">
                     <h1
                         className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold mb-4 sm:mb-6 leading-tight text-gray-900"
-                        style={{ fontFamily: "'Playfair Display', serif" }}
+                        style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                     >
                         Khám phá những<br />
                         <span className="text-transparent bg-clip-text bg-gradient-to-r from-red-800 to-red-900">
@@ -183,7 +165,7 @@ export default function HeroSection() {
                             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 sm:gap-3 mb-2">
                                 <h3
                                     className="text-lg sm:text-xl md:text-2xl font-bold text-gray-50 line-clamp-2"
-                                    style={{ fontFamily: "'Playfair Display', serif" }}
+                                    style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
                                 >
                                     {currentPlace.name}
                                 </h3>

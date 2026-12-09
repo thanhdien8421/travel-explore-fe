@@ -87,7 +87,7 @@ export default function PartnerDashboardPage() {
           <div className="mb-6 lg:mb-8">
             <h1 
               className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2"
-              style={{ fontFamily: "'Playfair Display', serif" }}
+              style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
             >
               Xin chào, {user ? user.fullName.split(" ").at(-1) : "Đối tác"}!
             </h1>

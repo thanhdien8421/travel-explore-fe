@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import NavBar from "@/components/nav-bar";
+import Footer from "@/components/footer";
 import HeroSection from "@/components/hero-section";
 import LocationCarousel from "@/components/card-list/location-carousel";
 import SearchOverlay from "@/components/search/search-overlay";
@@ -24,8 +25,6 @@ export default function HomePage() {
       setLoading(true);
       setError(null);
       const places = await apiService.getFeaturedPlaces(12); // Get featured places for carousel
-      console.log("Featured places:", places);
-      console.log("First place:", places[0]);
       setLocations(places);
     } catch (err) {
       setError("Không thể tải danh sách địa điểm. Vui lòng thử lại sau.");
@@ -46,7 +45,7 @@ export default function HomePage() {
       <SearchOverlay isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
 
       {/* Hero Section */}
-      <HeroSection />
+      <HeroSection places={locations} loading={loading} error={error} />
 
       {/* Search Section */}
       <section className="py-16 bg-white">
@@ -54,7 +53,7 @@ export default function HomePage() {
           <div className="text-center mb-8">
             <h2
               className="text-3xl md:text-4xl font-bold text-gray-900 mb-4"
-              style={{ fontFamily: "'Playfair Display', serif" }}
+              style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
             >
               Tìm kiếm điểm đến của bạn
             </h2>
@@ -87,7 +86,7 @@ export default function HomePage() {
         <div className="text-center mb-12">
           <h2
             className="text-3xl md:text-4xl font-bold text-gray-900 mb-4"
-            style={{ fontFamily: "'Playfair Display', serif" }}
+            style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
           >
             Địa điểm nổi bật
           </h2>
@@ -173,46 +172,7 @@ export default function HomePage() {
           </>
         )}
       </main>
-
-      {/* Footer */}
-      <footer className="bg-gray-900 text-white">
-        <div className="max-w-7xl mx-auto px-4 py-12">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div className="col-span-1 md:col-span-2">
-              <div className="flex-shrink-0">
-                <Link href="/" className="flex items-center">
-                  <img src="/logo.png" alt="Travel Explore Logo" className="h-16 w-auto mr-3 mb-2 rounded-2xl" />
-                </Link>
-              </div>
-              <p className="text-gray-400 mb-4 max-w-md text-sm">
-                Khám phá những điểm đến mới mẻ và những trải nghiệm độc đáo <br/> tại Việt Nam cùng chúng tôi.
-              </p>
-            </div>
-            <div>
-              <h3 className="text-lg font-semibold mb-4">Liên kết</h3>
-              <ul className="space-y-2">
-                <li><Link href="/" className="text-gray-400 hover:text-white transition-colors">Trang chủ</Link></li>
-                <li><Link href="/locations" className="text-gray-400 hover:text-white transition-colors">Địa điểm</Link></li>
-                <li><Link href="/partner" className="text-gray-400 hover:text-white transition-colors">Trở thành đối tác</Link></li>
-                {/*<li><Link href="/admin" className="text-gray-400 hover:text-white transition-colors">Quản lý</Link></li> */}
-              </ul>
-            </div>
-
-            <div>
-              <h3 className="text-lg font-semibold mb-4">Liên hệ</h3>
-              <ul className="space-y-2 text-gray-400">
-                <li>Email: contact@travelexplore.vn</li>
-                <li>Phone: +84 123 456 789</li>
-                <li>Địa chỉ: TP. Hồ Chí Minh, Việt Nam</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-            <p>&copy; 2025 Travel Explore. All right reserved.</p>
-          </div>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

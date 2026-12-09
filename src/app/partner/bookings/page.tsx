@@ -156,7 +156,7 @@ export default function PartnerBookingsPage() {
         <div className="mb-6 lg:mb-8">
           <h1 
             className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2"
-            style={{ fontFamily: "'Playfair Display', serif" }}
+            style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
           >
             Quản lý đặt chỗ
           </h1>
@@ -339,7 +339,7 @@ export default function PartnerBookingsPage() {
             {/* Header */}
             <h3
               className="text-2xl font-bold text-gray-900 mb-3 text-center"
-              style={{ fontFamily: "'Playfair Display', serif" }}
+              style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
             >
               {confirmModal.action === "CONFIRMED" ? "Xác nhận đặt chỗ" : "Từ chối đặt chỗ"}
             </h3>

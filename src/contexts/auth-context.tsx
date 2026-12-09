@@ -120,7 +120,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   if (isLoading) {
-    return null; // Or return a loading spinner
+    // Only visible for a moment while localStorage is read on first load.
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white" aria-busy="true">
+        <div className="animate-spin rounded-full h-10 w-10 border-4 border-gray-200 border-t-gray-800" />
+      </div>
+    );
   }
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -61,7 +61,7 @@ export default function UserReviewsPage() {
       setReviews(data);
     } catch (err: unknown) {
       console.error("Error fetching reviews:", err);
-      // Nếu API chưa có, hiển thị empty state
+      setError(err instanceof Error ? err.message : "Không thể tải đánh giá");
       setReviews([]);
     } finally {
       setLoading(false);
@@ -101,7 +101,7 @@ export default function UserReviewsPage() {
         <main className="flex-1 overflow-y-auto bg-gray-50 p-8">
           <div className="max-w-4xl">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold text-gray-900" style={{ fontFamily: "'Playfair Display', serif" }}>Đánh giá của tôi</h1>
+            <h1 className="text-2xl font-bold text-gray-900" style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}>Đánh giá của tôi</h1>
             <p className="text-gray-600 mt-1">Các đánh giá bạn đã viết cho địa điểm</p>
           </div>
 

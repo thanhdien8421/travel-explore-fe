@@ -1,12 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
 import LoginModal from "@/components/auth/login-modal";
 import RegisterModal from "@/components/auth/register-modal";
 import SearchOverlay from "@/components/search/search-overlay";
+import { OPEN_LOGIN_EVENT } from "@/lib/auth-events";
 
 interface NavBarProps {
     onSearchClick?: () => void;
@@ -19,6 +21,16 @@ export default function NavBar({ onSearchClick }: NavBarProps) {
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const { isAuthenticated, user, logout } = useAuth();
     const pathname = usePathname();
+
+    // Allow other components to open the login modal (see lib/auth-events).
+    useEffect(() => {
+        const open = () => {
+            setIsRegisterOpen(false);
+            setIsLoginOpen(true);
+        };
+        window.addEventListener(OPEN_LOGIN_EVENT, open);
+        return () => window.removeEventListener(OPEN_LOGIN_EVENT, open);
+    }, []);
 
     const navigation = [
         { name: "Trang chủ", href: "/", current: pathname === "/" },
@@ -45,7 +57,7 @@ export default function NavBar({ onSearchClick }: NavBarProps) {
                     {/* Logo */}
                     <div className="flex-shrink-0">
                         <Link href="/" className="flex items-center">
-                            <img src="/logo.png" alt="Travel Explore Logo" className="h-16 w-auto mr-3" />
+                            <Image src="/logo.png" alt="Travel Explore" width={226} height={64} priority className="h-16 w-auto mr-3" />
                         </Link>
                     </div>
 

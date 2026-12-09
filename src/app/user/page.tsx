@@ -64,30 +64,12 @@ export default function UserDashboardPage() {
     try {
       setLoading(true);
       
-      // Fetch visit history
-      const visits = await apiService.getVisitHistory(token!);
+      const [visits, myStats] = await Promise.all([
+        apiService.getVisitHistory(token!),
+        apiService.getMyStats(token!),
+      ]);
       setRecentVisits(visits.slice(0, 5));
-      
-      // Fetch bookings
-      const bookingsResponse = await apiService.getUserBookings({ limit: 100 }, token!);
-      const bookings = bookingsResponse.data || [];
-      
-      // Fetch travel plans
-      let plansCount = 0;
-      try {
-        const plans = await apiService.getTravelPlans(token!);
-        plansCount = plans.length;
-      } catch {
-        plansCount = 0;
-      }
-      
-      // Set stats
-      setStats({
-        totalVisits: visits.length,
-        totalReviews: 0,
-        totalPlans: plansCount,
-        totalBookings: bookings.length,
-      });
+      setStats(myStats);
     } catch (err) {
       console.error("Error fetching user data:", err);
       setError("Không thể tải dữ liệu. Vui lòng thử lại.");
@@ -115,7 +97,7 @@ export default function UserDashboardPage() {
         <div className="mb-6 lg:mb-8">
           <h1 
             className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2"
-            style={{ fontFamily: "'Playfair Display', serif" }}
+            style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
           >
             Xin chào, {user ? user.fullName.split(" ").at(-1) : "Người dùng"}!
           </h1>
@@ -317,7 +299,7 @@ export default function UserDashboardPage() {
                   href={`/locations/${visit.place?.slug}`}
                   className="flex items-center gap-4 p-4 hover:bg-gray-50 transition-colors"
                 >
-                  <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden flex-shrink-0">
+                  <div className="w-16 h-16 bg-gray-100 rounded-lg overflow-hidden shrink-0">
                     {imageUrl ? (
                       <img
                         src={getImageUrl(imageUrl)}

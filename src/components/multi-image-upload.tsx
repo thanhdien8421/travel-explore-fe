@@ -34,6 +34,7 @@ export default function MultiImageUpload({
   const [displayedExisting, setDisplayedExisting] = useState<ExistingImage[]>(existingImages);
   const [deletedImageIds, setDeletedImageIds] = useState<string[]>([]);
   const [dragOver, setDragOver] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Sync displayed existing images when existingImages prop changes
@@ -52,13 +53,14 @@ export default function MultiImageUpload({
   }, [newImages, deletedImageIds, displayedExisting, onImagesChanged]);
 
   const handleFilesSelect = (files: File[]) => {
+    setNotice(null);
     const validFiles = Array.from(files).filter(file => {
       if (!file.type.startsWith('image/')) {
-        alert('Vui lòng chỉ chọn file ảnh (JPG, PNG, GIF)');
+        setNotice('Vui lòng chỉ chọn file ảnh (JPG, PNG, GIF)');
         return false;
       }
       if (file.size > 5 * 1024 * 1024) {
-        alert(`${file.name} quá lớn. Vui lòng chọn file nhỏ hơn 5MB`);
+        setNotice(`${file.name} quá lớn. Vui lòng chọn file nhỏ hơn 5MB`);
         return false;
       }
       return true;
@@ -68,7 +70,7 @@ export default function MultiImageUpload({
     const totalImages = activeExisting.length + newImages.length + validFiles.length;
     
     if (totalImages > maxImages) {
-      alert(`Tối đa ${maxImages} ảnh. Hiện tại bạn có ${activeExisting.length + newImages.length} ảnh.`);
+      setNotice(`Tối đa ${maxImages} ảnh. Hiện tại bạn có ${activeExisting.length + newImages.length} ảnh.`);
       return;
     }
 
@@ -131,6 +133,11 @@ export default function MultiImageUpload({
         {label} 
         {totalCurrent > 0 && <span className="text-gray-500 ml-2">({totalCurrent}/{maxImages})</span>}
       </label>
+      {notice && (
+        <p role="alert" className="text-sm text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+          {notice}
+        </p>
+      )}
 
       {/* Upload Zone */}
       {canAddMore && (

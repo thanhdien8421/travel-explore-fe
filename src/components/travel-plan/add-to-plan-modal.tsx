@@ -112,7 +112,7 @@ export default function AddToPlanModal({ isOpen, onClose, place }: AddToPlanModa
           <div className="flex items-start justify-between mb-2">
             <h2 
               className="text-xl font-bold text-white"
-              style={{ fontFamily: "'Playfair Display', serif" }}
+              style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
             >
               Lưu vào kế hoạch
             </h2>

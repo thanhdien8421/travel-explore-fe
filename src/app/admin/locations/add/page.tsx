@@ -62,7 +62,7 @@ export default function AdminAddLocationPage() {
           </div>
           <h1
             className="text-2xl sm:text-3xl font-bold text-gray-900 mb-2"
-            style={{ fontFamily: "'Playfair Display', serif" }}
+            style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
           >
             Thêm địa điểm mới
           </h1>
@@ -124,7 +124,7 @@ export default function AdminAddLocationPage() {
               </div>
               <p 
                 className="text-lg font-semibold text-gray-900 mb-2"
-                style={{ fontFamily: "'Playfair Display', serif" }}
+                style={{ fontFamily: "var(--font-playfair-display), Georgia, serif" }}
               >
                 Chia sẻ điểm đến yêu thích
               </p>

@@ -21,9 +21,23 @@ const playfairDisplay = Playfair_Display({
   weight: ["700"], // Use bold for hero title
 });
 
+const description =
+  "Khám phá những địa điểm độc đáo, yêu thích của người dân địa phương và những điểm tham quan không thể bỏ lỡ tại Việt Nam";
+
 export const metadata: Metadata = {
-  title: "Travel Explore",
-  description: "Khám phá những địa điểm độc đáo, yêu thích của người dân địa phương và những điểm tham quan không thể bỏ lỡ tại Việt Nam",
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://travel-explore-fe.vercel.app"),
+  title: {
+    default: "Travel Explore – Khám phá TP. Hồ Chí Minh",
+    template: "%s | Travel Explore",
+  },
+  description,
+  openGraph: {
+    title: "Travel Explore",
+    description,
+    type: "website",
+    locale: "vi_VN",
+    images: ["/logo.png"],
+  },
 };
 
 export default function RootLayout({
@@ -34,7 +48,7 @@ export default function RootLayout({
   return (
     <html lang="vi">
       <body
-        className={`${inter.variable}, ${roboto.variable} antialiased`}
+        className={`${inter.variable} ${roboto.variable} ${playfairDisplay.variable} antialiased`}
       >
         <AuthProvider>
           {children}
