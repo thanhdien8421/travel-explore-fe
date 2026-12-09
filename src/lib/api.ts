@@ -133,7 +133,7 @@ export interface CreatePlaceDto {
   district?: string;               // District name
   provinceCity?: string;           // Province/city
   locationDescription?: string;    // Location description
-  coverImageUrl: string;           // Cover image URL
+  coverImageUrl?: string;          // Legacy cover image path (images table is used now)
   latitude?: number;               // Latitude (optional - backend can geocode)
   longitude?: number;              // Longitude (optional - backend can geocode)
   categoryIds: string[];           // Category IDs (new - M2M)

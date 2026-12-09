@@ -6,6 +6,7 @@ import MultiImageUpload from "@/components/multi-image-upload";
 import { apiService, API_BASE_URL, CreatePlaceDto, Category, PlaceDetail } from "@/lib/api";
 import { MdLightbulb } from "react-icons/md";
 import { compressImage } from "@/lib/image-compress";
+import { useAuth } from "@/contexts/auth-context";
 
 interface PlaceFormData {
   name: string;
@@ -33,6 +34,9 @@ interface LocationFormProps {
 }
 
 export default function LocationForm({ initialData, onSuccess, isEditing = false }: LocationFormProps) {
+  // Featuring a place is an admin decision (the API ignores it for other roles).
+  const { user } = useAuth();
+  const isAdmin = user?.role === "ADMIN";
   const [activeTab, setActiveTab] = useState<"info" | "map">("info");
   const [formData, setFormData] = useState<PlaceFormData>({
     name: "",
@@ -343,12 +347,12 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
         district: formData.district || undefined,
         provinceCity: formData.province_city || undefined,
         locationDescription: formData.location_description || undefined,
-        coverImageUrl: formData.cover_image_url,
+        coverImageUrl: formData.cover_image_url || undefined,
         openingHours: formData.opening_hours || undefined,
         priceInfo: formData.price_info || undefined,
         contactInfo: formData.contact_info || undefined,
         tipsNotes: formData.tips_notes || undefined,
-        isFeatured: formData.is_featured,
+        ...(isAdmin ? { isFeatured: formData.is_featured } : {}),
         categoryIds: formData.categoryIds,
         latitude: formData.latitude ?? undefined,
         longitude: formData.longitude ?? undefined,
@@ -875,7 +879,8 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
                   />
                 </div>
 
-                {/* Địa điểm nổi bật */}
+                {/* Địa điểm nổi bật (admin only) */}
+                {isAdmin && (
                 <div className="mb-6 flex items-center">
                   <input
                     type="checkbox"
@@ -889,6 +894,7 @@ export default function LocationForm({ initialData, onSuccess, isEditing = false
                     Đánh dấu là địa điểm nổi bật
                   </label>
                 </div>
+                )}
               </div>
 
               {/* Form submission buttons for map tab */}
